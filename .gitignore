@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+/.pnp
+.pnp.js
+
+# Environment files
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# Build outputs
+/build
+/dist
+*.log
+
+# IDE and editor files
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Debug logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Optional
+*.pem
+.vercel
+.env*.local
+
+# Testing
+/coverage
+
+# Production
+/frontend/dist
+/frontend/build
+
+# Backend uploads
+/backend/uploads/*
+!/backend/uploads/.gitkeep 

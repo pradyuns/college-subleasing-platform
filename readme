@@ -1,0 +1,201 @@
+# Product Requirements Document (PRD)
+
+**Product Name**: College Apartment Renting App  
+**Primary Audience**: College Students & Other Renters Near Campus  
+**Version**: MVP
+
+---
+
+## 1. Overview
+
+This app aims to connect college students (and the broader community) looking to sublease or find housing near their university. By focusing on verified school affiliations (while allowing unverified users with clear tagging), the platform fosters trust and simplicity in finding or listing college-area apartments.
+
+---
+
+## 2. Core Objectives
+
+1. **School Verification (Preferred)**  
+   - Users sign up with a valid school email (e.g., `@ucdavis.edu`), granting a “Verified Student” badge.  
+   - Optionally allow non-school email signups, clearly tagged as “Unverified.”
+
+2. **Listing Management**  
+   - Users can create listings with details: term/dates, price, location, and description.  
+   - Listings can include multiple images or a short video walkthrough for added context.
+
+3. **Search & Filter**  
+   - Essential filters: distance from campus, price range, availability dates, room type.  
+   - Keyword-based search (e.g., “furnished,” “pets allowed,” etc.).  
+   - Optional map view showing proximity to campus or popular landmarks.
+
+4. **User Experience**  
+   - Straightforward flow to find listings (for seekers) and post listings (for listers).  
+   - Basic account settings and profile overview.
+
+---
+
+## 3. Feature Breakdown
+
+### 3.1 Must-Have (MVP)
+
+1. **User Registration & Login**  
+   - School email verification for “Verified Student” status.  
+   - Option for non-verified accounts to broaden the user base.
+
+2. **User Profile**  
+   - Basic info: name, school status, contact email/phone (optional to display publicly).
+
+3. **Create & Manage Listings**  
+   - Form fields: title, description, price, location, start date, end date.  
+   - Image uploads for showcasing the apartment.
+
+4. **Search & Filters**  
+   - Simple distance from campus filter (e.g., within 1/2/5 miles).  
+   - Price range slider.  
+   - Date range filters to match sublease availability.
+
+5. **Listing Details Page**  
+   - Show all relevant info, images, contact info (or in-app messaging link).
+
+6. **Basic Contact Mechanism**  
+   - Could be a simple “Contact Lister” button that opens email or displays contact details.  
+   - (Optional) In-app chat for direct messaging (see future enhancements).
+
+7. **Deployment**  
+   - Host MVP on a simple platform (Heroku, Render, etc.) to gather early feedback quickly.
+
+### 3.2 Nice-to-Have (Short-Term Roadmap)
+
+1. **In-App Messaging/Chat**  
+   - Real-time or near real-time direct messages for each listing.  
+   - Push notifications or email alerts for new messages.
+
+2. **Roommate Matching**  
+   - Simple questionnaire (noise level preferences, cleanliness, etc.).  
+   - Match score or curated suggestions.
+
+3. **Favorites / Watchlist**  
+   - Users can bookmark interesting listings for later viewing.
+
+4. **School Groups & Community Involvement**  
+   - Campus club or housing group listings.  
+   - Event postings (furniture sales, campus move-in events).
+
+5. **Notifications**  
+   - Push or email alerts for new matching listings.  
+   - Listing expiration reminders.
+
+6. **User Ratings & Reviews**  
+   - Rate landlords, renters, or subletters after a transaction.  
+   - Build a trust metric for long-term platform credibility.
+
+### 3.3 Future Enhancements (Long-Term)
+
+1. **Payment Integration**  
+   - Collect deposits or partial rent in-app.  
+   - Secure payment gateways (Stripe, PayPal).
+
+2. **Rent Estimator & Analytics**  
+   - Average rent by neighborhood.  
+   - Historical rental trends near campus.
+
+3. **Admin Dashboard & Moderation**  
+   - Report/flag listing feature for spam or inappropriate content.  
+   - Quick removal or blocking of problematic users.
+
+4. **Bill Tracking & Cost-Sharing**  
+   - Split rent and utilities among roommates.  
+   - Automated reminders for due dates.
+
+5. **Advanced Profile Verification**  
+   - Optional ID verification for higher trust.
+
+6. **Discussion Forum**  
+   - Q&A board for campus-specific housing questions.  
+   - Peer-to-peer tips on moving, landlord reviews, etc.
+
+---
+
+## 4. Technical Approach
+
+### 4.1 Architecture
+- **Monolithic Setup** (MVP):
+  - **Frontend**: React or React Native (if mobile-first).  
+  - **Backend**: Node.js + Express or NestJS for a more structured approach.  
+  - **Database**: PostgreSQL (relational) or MongoDB (NoSQL).
+
+### 4.2 Deployment
+- **Heroku** or **Render** free tiers for quick MVP launch.  
+- **AWS (EC2, Elastic Beanstalk)** or other cloud providers if scaling up.
+
+### 4.3 Implementation Details
+1. **User Auth**: Simple JWT-based authentication or Firebase Auth.  
+2. **Database Models**:  
+   - **User** model: email, password hash, isVerified, etc.  
+   - **Listing** model: title, description, price, location, date range, images.  
+3. **API Endpoints**:  
+   - `POST /auth/signup`  
+   - `POST /auth/login`  
+   - `GET /listings`, `POST /listings`, `GET /listings/:id`, etc.  
+4. **Image Upload**: Use AWS S3 or Cloudinary for storage.  
+5. **Search & Filters**: Basic endpoint that accepts distance, price range, date filters, etc.
+
+---
+
+## 5. Design & UX Considerations
+
+- **Clean, Student-Friendly UI**: Large cards or tiles for listings, easy to see photos and key info.  
+- **Fast Onboarding**: Straightforward sign-up process, minimal friction.  
+- **Mobile-First**: Many students use mobile primarily; React Native or a responsive web design is crucial.  
+- **Accessibility**: Ensure color contrast, text size, and intuitive navigation.
+
+---
+
+## 6. Timeline & Milestones
+
+1. **Phase 1 (MVP) – 4-6 Weeks**  
+   - Setup backend (Auth, basic listing endpoints).  
+   - Build frontend (listing creation, search page).  
+   - Test with a small group of users.
+
+2. **Phase 2 (Beta Features) – 8-12 Weeks**  
+   - Add in-app messaging or improved contact flows.  
+   - Implement notifications and user profile enhancements.  
+   - Integrate advanced filters (map view, more robust search).
+
+3. **Phase 3 (Expansion & Polishing) – 3-6 Months**  
+   - Payment integration or advanced trust/safety features (rating, ID verification).  
+   - Admin dashboards, data insights, and analytics.  
+   - Additional monetization strategies (featured listings, etc.).
+
+---
+
+## 7. Success Metrics
+
+1. **User Adoption**: Number of verified sign-ups, total listings created.  
+2. **Engagement**: Time spent on the app, search frequency, messages sent.  
+3. **Listing Quality**: Average number of images per listing, completeness of profile info.  
+4. **Transaction Rate**: How many “successful subleases” happen via the platform.
+
+---
+
+## 8. Risks & Assumptions
+
+1. **Verification Complexity**: Relying on school emails may exclude some potential users.  
+2. **User Trust & Safety**: Without robust verification or rating, scammers/spammers might appear.  
+3. **Data Privacy**: Need to ensure compliance with relevant data protection standards.
+
+---
+
+## 9. Conclusion
+
+The College Apartment Renting App focuses on simplifying subleases and apartment sharing near campuses. By starting lean (simple authentication, listing management, and search) and layering advanced features (in-app messaging, roommate matching, payment handling, etc.) over time, the platform can grow sustainably while delivering immediate value to students and local renters.
+
+**Next Steps**:  
+- Confirm feature priority for MVP.  
+- Begin designing wireframes and setting up the core backend structure.  
+- Recruit a small test user group for early feedback.
+
+---
+
+**Author**: [Your Name]  
+**Date**: [Insert Date]  

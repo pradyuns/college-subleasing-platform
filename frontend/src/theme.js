@@ -3,14 +3,14 @@ import { createTheme } from '@mui/material/styles';
 const theme = createTheme({
   palette: {
     primary: {
-      main: '#9575cd', // Light purple
-      light: '#c7a4ff',
-      dark: '#65499c',
+      main: '#B39DDB', // Light purple
+      light: '#D1C4E9',
+      dark: '#9575CD',
     },
     secondary: {
-      main: '#7986cb', // Light blue
-      light: '#aab6fe',
-      dark: '#49599a',
+      main: '#66BB6A', // Solid mint green
+      light: '#81C784',
+      dark: '#4CAF50',
     },
   },
   typography: {

@@ -17,7 +17,7 @@ mongoose.connect('mongodb://localhost:27017/college_rentals', {
 
 // Middleware
 app.use(cors({
-  origin: 'http://localhost:3001',
+  origin: ['http://localhost:3003', 'http://127.0.0.1:3003'],
   credentials: true
 }));
 app.use(express.json());
@@ -25,9 +25,10 @@ app.use(cookieParser());
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
 // Routes
-app.use('/api/listings', require('./routes/listings'));
 app.use('/api/auth', require('./routes/auth'));
-app.use('/api/chat', require('./routes/chat'));
+app.use('/api/listings', require('./routes/listings'));
+// Temporarily disabled chat route
+// app.use('/api/chat', require('./routes/chat'));
 
 // Error handling middleware
 app.use((err, req, res, next) => {

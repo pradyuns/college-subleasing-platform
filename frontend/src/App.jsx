@@ -32,14 +32,29 @@ function App() {
     }
   };
 
+  const handleHomeClick = () => {
+    window.location.reload();
+  };
+
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Router>
         <AppBar position="static">
           <Toolbar>
-            <Typography variant="h6" component={Link} to="/" sx={{ flexGrow: 1, textDecoration: 'none', color: 'inherit' }}>
-              College Apartment Finder
+            <Typography 
+              variant="h6" 
+              component="a"
+              href="/"
+              onClick={handleHomeClick}
+              sx={{ 
+                flexGrow: 1, 
+                textDecoration: 'none', 
+                color: 'inherit',
+                cursor: 'pointer'
+              }}
+            >
+              College Housing
             </Typography>
             <Box sx={{ display: 'flex', gap: 2 }}>
               {isAuthenticated ? (

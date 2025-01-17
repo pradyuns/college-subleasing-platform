@@ -21,16 +21,16 @@ import {
 import ListingDetail from './ListingDetail';
 
 const ListingsView = ({ selectedCollege }) => {
+  const [selectedListing, setSelectedListing] = useState(null);
+  const [listings, setListings] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
   const [filters, setFilters] = useState({
     priceRange: [0, 5000],
     bedrooms: 'all',
     sortBy: 'price',
     radius: 20
   });
-  const [selectedListing, setSelectedListing] = React.useState(null);
-  const [listings, setListings] = useState([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(null);
 
   useEffect(() => {
     const fetchListings = async () => {
@@ -55,6 +55,29 @@ const ListingsView = ({ selectedCollege }) => {
       fetchListings();
     }
   }, [selectedCollege]);
+
+  const handleDelete = async (listingId) => {
+    if (!window.confirm('Are you sure you want to delete this listing?')) {
+      return;
+    }
+
+    try {
+      const response = await fetch(`http://localhost:3000/api/listings/${listingId}`, {
+        method: 'DELETE',
+        credentials: 'include'
+      });
+
+      if (response.ok) {
+        setSelectedListing(null);
+        setListings(prevListings => prevListings.filter(listing => listing._id !== listingId));
+      } else {
+        const error = await response.text();
+        alert(`Error deleting listing: ${error}`);
+      }
+    } catch (error) {
+      alert(`Error deleting listing: ${error.message}`);
+    }
+  };
 
   const handlePriceRangeChange = (event, newValue) => {
     setFilters(prev => ({
@@ -110,6 +133,8 @@ const ListingsView = ({ selectedCollege }) => {
         }
       });
   }, [listings, filters]);
+
+  const user = JSON.parse(localStorage.getItem('user'));
 
   if (loading) {
     return (
@@ -313,6 +338,8 @@ const ListingsView = ({ selectedCollege }) => {
         open={Boolean(selectedListing)}
         onClose={() => setSelectedListing(null)}
         listing={selectedListing}
+        onDelete={selectedListing && user && selectedListing.owner && user.id === selectedListing.owner._id ? 
+          () => handleDelete(selectedListing._id) : undefined}
       />
     </Container>
   );

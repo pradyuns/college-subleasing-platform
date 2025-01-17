@@ -27,6 +27,7 @@ import EventAvailableIcon from '@mui/icons-material/EventAvailable';
 import HomeIcon from '@mui/icons-material/Home';
 import { Link } from 'react-router-dom';
 import CollegeTownChatbot from './CollegeTownChatbot';
+import { getRandomCampusImage } from '../data/collegeImages';
 
 const CollegeSearch = () => {
   const [selectedCollege, setSelectedCollege] = useState(null);
@@ -34,39 +35,64 @@ const CollegeSearch = () => {
   const [collegeImage, setCollegeImage] = useState(null);
   const theme = useTheme();
 
+  // Read college from URL on mount
   useEffect(() => {
-    const fetchCollegeImage = async () => {
-      if (selectedCollege) {
-        try {
-          const response = await fetch(
-            `https://api.unsplash.com/search/photos?query=${selectedCollege} university campus&orientation=landscape`,
-            {
-              headers: {
-                Authorization: `Client-ID ${import.meta.env.VITE_UNSPLASH_API_KEY}`
-              }
-            }
-          );
-          const data = await response.json();
-          if (data.results && data.results.length > 0) {
-            setCollegeImage(data.results[0].urls.regular);
-          }
-        } catch (error) {
-          console.error('Error fetching college image:', error);
-        }
-      } else {
-        setCollegeImage(null);
+    const searchParams = new URLSearchParams(window.location.search);
+    const collegeParam = searchParams.get('college');
+    if (collegeParam) {
+      const decodedCollege = decodeURIComponent(collegeParam);
+      // Only set if it's a valid college
+      if (colleges.includes(decodedCollege)) {
+        setSelectedCollege(decodedCollege);
       }
-    };
+    }
+  }, []);
 
-    fetchCollegeImage();
+  useEffect(() => {
+    if (selectedCollege) {
+      // Simply set a random campus image when a college is selected
+      setCollegeImage(getRandomCampusImage());
+    } else {
+      setCollegeImage(null);
+    }
   }, [selectedCollege]);
 
   const handleCollegeSelect = (event, newValue) => {
     setSelectedCollege(newValue);
+    // Add college to URL and refresh page
+    if (newValue) {
+      const searchParams = new URLSearchParams(window.location.search);
+      searchParams.set('college', encodeURIComponent(newValue));
+      window.location.href = `${window.location.pathname}?${searchParams.toString()}`;
+    } else {
+      window.location.href = window.location.pathname;
+    }
   };
 
   const handleTabChange = (event, newValue) => {
     setTabValue(newValue);
+  };
+
+  // Updated filter function using includes()
+  const filterColleges = (options, { inputValue }) => {
+    const inputLower = inputValue.toLowerCase().trim();
+    
+    // If no input, return all options
+    if (!inputLower) return options;
+
+    // Filter colleges that include the input text
+    return options.filter(option => {
+      const collegeName = option.toLowerCase();
+      
+      // Special handling for "UC" colleges
+      if (inputLower.startsWith('uc ')) {
+        return collegeName.includes('university of california') && 
+               collegeName.includes(inputLower.substring(3));
+      }
+      
+      // Return all colleges that include the input text
+      return collegeName.includes(inputLower);
+    });
   };
 
   const features = [
@@ -87,6 +113,10 @@ const CollegeSearch = () => {
     }
   ];
 
+  const handleHomeClick = () => {
+    window.location.href = window.location.pathname;
+  };
+
   return (
     <Box>
       {/* Hero Section */}
@@ -95,40 +125,67 @@ const CollegeSearch = () => {
           position: 'relative',
           background: collegeImage 
             ? `linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url(${collegeImage})`
-            : `linear-gradient(45deg, ${theme.palette.primary.main} 30%, ${theme.palette.secondary.main} 90%)`,
+            : theme.palette.primary.main,
           backgroundSize: 'cover',
           backgroundPosition: 'center',
+          backgroundRepeat: 'no-repeat',
+          minHeight: '500px',
+          width: '100%',
           color: 'white',
-          py: 8,
+          py: 12,
           mb: 6,
-          transition: 'background-image 0.3s ease-in-out'
+          transition: 'all 0.3s ease-in-out'
         }}
       >
         <Container maxWidth="md">
           <Fade in={!selectedCollege}>
-            <Typography variant="h2" component="h1" gutterBottom align="center" sx={{ fontWeight: 'bold' }}>
-              Your College Town Awaits
+            <Typography 
+              variant="h1" 
+              component="h1" 
+              gutterBottom 
+              align="center" 
+              sx={{ 
+                fontWeight: 'bold',
+                fontSize: { xs: '2.5rem', md: '4rem' },
+                mb: 4
+              }}
+            >
+              College Apartment Finder
             </Typography>
           </Fade>
           
           <Fade in={!selectedCollege}>
-            <Typography variant="h5" align="center" paragraph sx={{ mb: 4 }}>
+            <Typography 
+              variant="h4" 
+              align="center" 
+              paragraph 
+              sx={{ mb: 6 }}
+            >
               Whether you're looking for semester-long housing or a weekend getaway near campus
             </Typography>
           </Fade>
 
           <Fade in={selectedCollege}>
-            <Typography variant="h3" component="h1" gutterBottom align="center" sx={{ fontWeight: 'bold' }}>
+            <Typography 
+              variant="h2" 
+              component="h1" 
+              gutterBottom 
+              align="center" 
+              sx={{ 
+                fontWeight: 'bold',
+                fontSize: { xs: '2rem', md: '3.5rem' }
+              }}
+            >
               {selectedCollege}
             </Typography>
           </Fade>
           
           <Paper 
             sx={{ 
-              p: 2, 
-              maxWidth: 600, 
+              p: 3,
+              maxWidth: 800,
               mx: 'auto', 
-              borderRadius: 2,
+              borderRadius: 3,
               backgroundColor: 'rgba(255, 255, 255, 0.95)'
             }}
           >
@@ -136,40 +193,84 @@ const CollegeSearch = () => {
               value={tabValue}
               onChange={handleTabChange}
               centered
-              sx={{ mb: 2 }}
+              sx={{ mb: 3 }}
             >
               <Tab 
                 icon={<HomeIcon />} 
                 label="Student Housing" 
                 iconPosition="start"
+                sx={{ fontSize: '1.1rem', py: 2 }}
               />
               <Tab 
                 icon={<BeachAccessIcon />} 
                 label="Vacation Stays" 
                 iconPosition="start"
+                sx={{ fontSize: '1.1rem', py: 2 }}
               />
             </Tabs>
-            <Divider sx={{ mb: 2 }} />
+            <Divider sx={{ mb: 3 }} />
             <Autocomplete
               options={colleges}
               onChange={handleCollegeSelect}
+              filterOptions={filterColleges}
+              openOnFocus
+              autoHighlight
+              autoComplete
+              disablePortal
+              clearOnBlur={false}
+              blurOnSelect={false}
               renderInput={(params) => (
                 <TextField
                   {...params}
-                  label={tabValue === 0 ? "Search for your college" : "Find a college town to visit"}
+                  label={
+                    tabValue === 0 
+                      ? "Search for your college" 
+                      : "Find a college town to visit"
+                  }
                   variant="outlined"
                   placeholder="Start typing a college name..."
                   InputProps={{
                     ...params.InputProps,
+                    sx: { 
+                      fontSize: '1.2rem', 
+                      py: 1,
+                      '& .MuiAutocomplete-input': {
+                        padding: '0.5rem 0 !important'
+                      }
+                    },
                     startAdornment: (
                       <>
-                        <SearchIcon color="action" sx={{ mr: 1 }} />
+                        <SearchIcon 
+                          color="action" 
+                          sx={{ mr: 1, fontSize: '1.5rem' }} 
+                        />
                         {params.InputProps.startAdornment}
                       </>
                     ),
                   }}
+                  InputLabelProps={{
+                    sx: { fontSize: '1.1rem' }
+                  }}
+                  sx={{
+                    '& .MuiAutocomplete-popper': {
+                      marginTop: '0.5rem'
+                    }
+                  }}
                 />
               )}
+              PopperProps={{
+                style: { width: 'fit-content', minWidth: '100%' },
+                placement: 'bottom-start'
+              }}
+              ListboxProps={{
+                sx: { 
+                  maxHeight: '300px',
+                  '& .MuiAutocomplete-option': {
+                    fontSize: '1.1rem',
+                    py: 1
+                  }
+                }
+              }}
             />
           </Paper>
         </Container>
@@ -220,7 +321,9 @@ const CollegeSearch = () => {
                     }}
                   />
                   <CardContent>
-                    <Typography variant="h6">Santa Barbara, CA</Typography>
+                    <Typography variant="h6">
+                      Santa Barbara, CA
+                    </Typography>
                     <Typography variant="body2" color="text.secondary">
                       Perfect for beach lovers and summer sessions at UCSB
                     </Typography>
@@ -238,7 +341,9 @@ const CollegeSearch = () => {
                     }}
                   />
                   <CardContent>
-                    <Typography variant="h6">Berkeley, CA</Typography>
+                    <Typography variant="h6">
+                      Berkeley, CA
+                    </Typography>
                     <Typography variant="body2" color="text.secondary">
                       Experience the vibrant Bay Area college culture
                     </Typography>
@@ -256,7 +361,9 @@ const CollegeSearch = () => {
                     }}
                   />
                   <CardContent>
-                    <Typography variant="h6">Los Angeles, CA</Typography>
+                    <Typography variant="h6">
+                      Los Angeles, CA
+                    </Typography>
                     <Typography variant="body2" color="text.secondary">
                       Stay near UCLA or USC in the heart of LA
                     </Typography>
@@ -277,26 +384,42 @@ const CollegeSearch = () => {
           <Grid container spacing={4}>
             <Grid item xs={12} md={3}>
               <Box sx={{ textAlign: 'center' }}>
-                <Typography variant="h6" gutterBottom>1. Search Location</Typography>
-                <Typography>Find your ideal college town destination</Typography>
+                <Typography variant="h6" gutterBottom>
+                  1. Search Location
+                </Typography>
+                <Typography>
+                  Find your ideal college town destination
+                </Typography>
               </Box>
             </Grid>
             <Grid item xs={12} md={3}>
               <Box sx={{ textAlign: 'center' }}>
-                <Typography variant="h6" gutterBottom>2. Choose Duration</Typography>
-                <Typography>Select dates for short stays or entire semesters</Typography>
+                <Typography variant="h6" gutterBottom>
+                  2. Choose Duration
+                </Typography>
+                <Typography>
+                  Select dates for short stays or entire semesters
+                </Typography>
               </Box>
             </Grid>
             <Grid item xs={12} md={3}>
               <Box sx={{ textAlign: 'center' }}>
-                <Typography variant="h6" gutterBottom>3. Browse Listings</Typography>
-                <Typography>Compare prices, amenities, and locations</Typography>
+                <Typography variant="h6" gutterBottom>
+                  3. Browse Listings
+                </Typography>
+                <Typography>
+                  Compare prices, amenities, and locations
+                </Typography>
               </Box>
             </Grid>
             <Grid item xs={12} md={3}>
               <Box sx={{ textAlign: 'center' }}>
-                <Typography variant="h6" gutterBottom>4. Book & Enjoy</Typography>
-                <Typography>Secure your stay and enjoy your college town experience</Typography>
+                <Typography variant="h6" gutterBottom>
+                  4. Book & Enjoy
+                </Typography>
+                <Typography>
+                  Secure your stay and enjoy your college town experience
+                </Typography>
               </Box>
             </Grid>
           </Grid>
@@ -333,4 +456,4 @@ const CollegeSearch = () => {
   );
 };
 
-export default CollegeSearch; 
+export default CollegeSearch;

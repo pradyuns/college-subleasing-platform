@@ -28,9 +28,15 @@ const CollegeTownChatbot = ({ selectedCollege }) => {
   const [messages, setMessages] = useState([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [sessionId, setSessionId] = useState('');
   const messagesEndRef = useRef(null);
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+
+  // Generate a session ID when the component mounts
+  useEffect(() => {
+    setSessionId(Math.random().toString(36).substring(7));
+  }, []);
 
   const scrollToBottom = () => {
     messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
@@ -75,7 +81,8 @@ const CollegeTownChatbot = ({ selectedCollege }) => {
         },
         body: JSON.stringify({
           message: userMessage,
-          college: selectedCollege
+          college: selectedCollege,
+          sessionId: sessionId
         })
       });
 
@@ -113,13 +120,16 @@ const CollegeTownChatbot = ({ selectedCollege }) => {
         onClick={() => setIsOpen(true)}
         sx={{
           position: 'fixed',
-          bottom: 20,
-          right: 20,
+          bottom: 32,
+          right: 32,
           width: 70,
-          height: 70
+          height: 70,
+          '& .MuiSvgIcon-root': {
+            fontSize: 32
+          }
         }}
       >
-        <ChatIcon sx={{ fontSize: 32 }} />
+        <ChatIcon />
       </Fab>
 
       {/* Chat drawer */}

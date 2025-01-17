@@ -58,4 +58,46 @@ export const validateName = (name) => {
     return 'Name can only contain letters, spaces, hyphens, and apostrophes';
   }
   return '';
+};
+
+// Phone number validation
+export const validatePhoneNumber = (phoneNumber) => {
+  // Remove all non-numeric characters
+  const cleaned = phoneNumber.replace(/\D/g, '');
+  
+  // Check if it's a valid US phone number (10 digits)
+  if (cleaned.length !== 10) {
+    return 'Please enter a valid 10-digit phone number';
+  }
+  
+  return '';
+};
+
+// Price validation
+export const validatePrice = (price) => {
+  const numPrice = Number(price);
+  
+  if (isNaN(numPrice)) {
+    return 'Please enter a valid number';
+  }
+  
+  if (numPrice < 0) {
+    return 'Price cannot be negative';
+  }
+  
+  if (numPrice > 100000) {
+    return 'Price seems unrealistic. Please verify';
+  }
+  
+  return '';
+};
+
+// Format phone number for display
+export const formatPhoneNumber = (phoneNumber) => {
+  const cleaned = phoneNumber.replace(/\D/g, '');
+  const match = cleaned.match(/^(\d{3})(\d{3})(\d{4})$/);
+  if (match) {
+    return '(' + match[1] + ') ' + match[2] + '-' + match[3];
+  }
+  return phoneNumber;
 }; 

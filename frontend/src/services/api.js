@@ -7,8 +7,17 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  withCredentials: true // This is important for cookies
+  withCredentials: true
 });
+
+// Add response interceptor for error handling
+api.interceptors.response.use(
+  response => response,
+  error => {
+    console.error('API Error:', error);
+    return Promise.reject(error);
+  }
+);
 
 export const auth = {
   signIn: async (credentials) => {
@@ -50,4 +59,5 @@ export const auth = {
   },
 };
 
+export { api };
 export default api; 

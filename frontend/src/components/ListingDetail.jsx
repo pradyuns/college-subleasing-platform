@@ -12,6 +12,7 @@ import {
   Divider
 } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+import DeleteIcon from '@mui/icons-material/Delete';
 import BedIcon from '@mui/icons-material/Bed';
 import BathtubIcon from '@mui/icons-material/Bathtub';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
@@ -19,46 +20,11 @@ import EmailIcon from '@mui/icons-material/Email';
 import PhoneIcon from '@mui/icons-material/Phone';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
-import DeleteIcon from '@mui/icons-material/Delete';
 
-const ListingDetail = ({ open, onClose, listing }) => {
+const ListingDetail = ({ open, onClose, listing, onDelete }) => {
   if (!listing) return null;
 
-  const user = localStorage.getItem('user') ? JSON.parse(localStorage.getItem('user')) : null;
-  const isOwner = user && listing.owner && user._id === listing.owner;
-  
-  console.log('User ID:', user?._id);
-  console.log('Listing Owner:', listing.owner);
-  console.log('Is Owner:', isOwner);
-
-  const handleDelete = async () => {
-    if (window.confirm('Are you sure you want to delete this listing? This action cannot be undone.')) {
-      try {
-        const response = await fetch(`http://localhost:3000/api/listings/${listing._id}`, {
-          method: 'DELETE',
-          credentials: 'include',
-          headers: {
-            'Content-Type': 'application/json'
-          }
-        });
-
-        if (response.ok) {
-          alert('Listing deleted successfully');
-          onClose();
-          window.location.reload();
-        } else {
-          const data = await response.json();
-          alert(data.message || 'Failed to delete listing');
-        }
-      } catch (error) {
-        console.error('Error deleting listing:', error);
-        alert('Error deleting listing. Please try again.');
-      }
-    }
-  };
-
   const formatDate = (dateString) => {
-    if (!dateString) return 'Not specified';
     return new Date(dateString).toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
@@ -67,11 +33,16 @@ const ListingDetail = ({ open, onClose, listing }) => {
   };
 
   const getActiveAmenities = () => {
-    const activeAmenities = Object.entries(listing.amenities || {})
-      .filter(([_, value]) => value)
-      .map(([key]) => key.replace(/_/g, ' '));
-    
-    return [...activeAmenities, ...(listing.otherAmenities || [])];
+    const activeAmenities = [];
+    for (const [key, value] of Object.entries(listing.amenities)) {
+      if (value) {
+        activeAmenities.push(key.replace(/_/g, ' '));
+      }
+    }
+    if (listing.otherAmenities) {
+      activeAmenities.push(...listing.otherAmenities);
+    }
+    return activeAmenities;
   };
 
   return (
@@ -82,36 +53,50 @@ const ListingDetail = ({ open, onClose, listing }) => {
       fullWidth
       scroll="paper"
       PaperProps={{
-        sx: { minHeight: '80vh' }
+        sx: {
+          borderRadius: 2,
+          position: 'relative'
+        }
       }}
     >
-      <DialogTitle>
-        <Box display="flex" justifyContent="space-between" alignItems="center">
-          <Typography variant="h5" component="div">
-            {listing.title}
-          </Typography>
-          <Box>
-            {isOwner && (
-              <IconButton 
-                onClick={handleDelete} 
-                sx={{ mr: 1, color: 'error.main' }}
-                title="Delete Listing"
-              >
-                <DeleteIcon />
-              </IconButton>
-            )}
-            <IconButton onClick={onClose} size="large">
-              <CloseIcon />
-            </IconButton>
-          </Box>
-        </Box>
+      <DialogTitle sx={{ pr: 6 }}>
+        <Typography variant="h5" component="div" gutterBottom>
+          {listing.title}
+        </Typography>
+        <IconButton
+          aria-label="close"
+          onClick={onClose}
+          sx={{
+            position: 'absolute',
+            right: 8,
+            top: 8,
+            color: (theme) => theme.palette.grey[500],
+          }}
+        >
+          <CloseIcon />
+        </IconButton>
+        {onDelete && (
+          <IconButton
+            aria-label="delete"
+            onClick={onDelete}
+            sx={{
+              position: 'absolute',
+              right: 48,
+              top: 8,
+              color: (theme) => theme.palette.error.main,
+            }}
+          >
+            <DeleteIcon />
+          </IconButton>
+        )}
       </DialogTitle>
+
       <DialogContent dividers>
         <Grid container spacing={3}>
           {/* Images */}
           <Grid item xs={12}>
-            <Box sx={{ display: 'flex', gap: 2, overflowX: 'auto', pb: 2 }}>
-              {listing.images && listing.images.map((image, index) => (
+            <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 2 }}>
+              {listing.images.map((image, index) => (
                 <Box
                   key={index}
                   component="img"
@@ -121,7 +106,8 @@ const ListingDetail = ({ open, onClose, listing }) => {
                     width: 300,
                     height: 200,
                     objectFit: 'cover',
-                    borderRadius: 1
+                    borderRadius: 1,
+                    flexShrink: 0
                   }}
                 />
               ))}
@@ -234,26 +220,18 @@ const ListingDetail = ({ open, onClose, listing }) => {
               Contact Information
             </Typography>
             <Box sx={{ display: 'flex', gap: 2, flexDirection: 'column' }}>
-              {listing.email && (
-                <Button
-                  startIcon={<EmailIcon />}
-                  variant="outlined"
-                  href={`mailto:${listing.email}`}
-                  fullWidth
-                >
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <EmailIcon color="action" />
+                <Typography variant="body1">
                   {listing.email}
-                </Button>
-              )}
-              {listing.phoneNumber && (
-                <Button
-                  startIcon={<PhoneIcon />}
-                  variant="outlined"
-                  href={`tel:${listing.phoneNumber}`}
-                  fullWidth
-                >
+                </Typography>
+              </Box>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <PhoneIcon color="action" />
+                <Typography variant="body1">
                   {listing.phoneNumber}
-                </Button>
-              )}
+                </Typography>
+              </Box>
             </Box>
           </Grid>
         </Grid>

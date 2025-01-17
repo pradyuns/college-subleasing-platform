@@ -116,7 +116,9 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
 router.get('/college/:college', async (req, res) => {
   try {
     const { college } = req.params;
-    const listings = await Listing.find({ college });
+    const listings = await Listing.find({ college })
+      .populate('owner', '_id')
+      .select('title description monthlyPrice nightlyPrice bedrooms bathrooms address college distanceFromCampus images availableFrom availableTo allowShortTerm allowLongTerm minimumStay maximumStay amenities otherAmenities owner email phoneNumber');
     res.json(listings);
   } catch (error) {
     res.status(500).json({ message: 'Error fetching listings', error: error.message });
@@ -134,10 +136,10 @@ router.delete('/:id', authenticate, async (req, res) => {
 
     // Check if the authenticated user is the owner of the listing
     if (listing.owner.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: 'You are not authorized to delete this listing' });
+      return res.status(403).json({ message: 'Not authorized to delete this listing' });
     }
 
-    await Listing.findByIdAndDelete(req.params.id);
+    await listing.deleteOne();
     res.json({ message: 'Listing deleted successfully' });
   } catch (error) {
     console.error('Error deleting listing:', error);

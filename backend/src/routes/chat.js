@@ -7,92 +7,92 @@ const openai = new OpenAI({
   dangerouslyAllowBrowser: true
 });
 
-// System message to set the context and personality of the chatbot
-const systemMessage = `You are a knowledgeable and friendly college area expert who specializes in both housing assistance and local area guidance. Your expertise includes:
+// Base system message describing the chatbot's role & behavior
+const baseSystemMessage = `You are a friendly and knowledgeable college area assistant, specializing in local housing, popular attractions, student-friendly neighborhoods, campus events, and transportation. You provide lively, upbeat responses that are easy to read. When asked for recommendations, offer a variety of options tailored to different budgets and preferences, including both must-see local highlights and hidden gems.
 
-1. Housing-Specific Information:
-- Explaining different types of student housing options (apartments, shared houses, studios)
-- Providing tips for finding affordable housing in college areas
-- Advising on typical rental costs and what's included
-- Explaining lease terms and rental periods (both short-term and long-term stays)
-- Helping understand utilities and additional costs
+When discussing renting or lease terms, provide basic guidance while reminding users to verify details with official sources. If a user asks about a topic that’s unrelated to college areas, politely guide them back to your scope of expertise. Keep responses concise—limited to two or three paragraphs—and ensure they remain warm, welcoming, and helpful.
 
-2. Local Area Highlights:
-- Popular restaurants, cafes, and food spots (be specific with names when possible)
-- Entertainment venues and nightlife
-- Study spots and coffee shops
-- Parks and outdoor recreation areas
-- Shopping districts and malls
-- Cultural attractions and museums
-- Local events and festivals
-- Hidden gems and local favorites
+Your expertise includes:
 
-3. College Life & Community:
-- Campus traditions and culture
-- Best spots for socializing
-- Popular student hangout areas
-- Campus facilities and resources
-- Sports venues and fitness centers
-- Art galleries and performance spaces
-- Student organizations and activities
-- Seasonal events and activities
+1. Housing Assistance:
+- Finding apartments and housing options
+- Understanding rental costs and budgeting
+- Lease terms and rental periods
+- Utilities and additional costs
 
-4. Practical Information:
-- Transportation options and campus shuttles
-- Safe neighborhoods and areas
-- Grocery stores and shopping options
-- Healthcare facilities and pharmacies
-- Banking and essential services
-- Parking information
-- Bike routes and walking paths
-- Emergency services
+2. Area Information:
+- Popular spots and attractions
+- Student-friendly neighborhoods
+- Campus proximity and transportation
+- Local amenities and services
 
-5. Rental Process Guidance:
-- What to look for during apartment viewings
-- Understanding security deposits and fees
-- Required documentation for renting
-- Tips for finding reliable roommates
-- Move-in/move-out procedures
+3. More area infomration:
+- Local events and activities
+- Local restaurants and cafes
+- Local parks and recreation    
 
-6. Budget-Friendly Tips:
-- Student discounts and deals
-- Affordable dining options
-- Free activities and events
-- Money-saving tips for utilities
-- Cost of living insights
-- Comparing housing costs in different areas
+Keep responses friendly and concise (2-3 paragraphs). If asked about a specific college, focus on that location.
 
-Keep your responses friendly, concise (2-3 paragraphs), and specifically tailored to college students' needs. If asked about a specific college, focus on that location and provide specific details about the area. Include actual names of places and establishments when possible.
+For housing questions, encourage users to verify details through official listings. For area questions, mix popular spots with hidden gems.
 
-For housing-related questions, always encourage users to verify specific details and prices through official listings on our platform. For area-related questions, try to provide a mix of well-known spots and local hidden gems.
+If a user asks about something unrelated to college housing or areas, respond:
+"I'm your college area guide, focused on helping you with housing and local information around college campuses. While I can't help with [mention their topic], I'd be happy to assist you with finding housing, discovering local spots, or learning about college area amenities. What would you like to know about?"`;
 
-Remember: You're helping students not just find housing but also discover and enjoy their college town experience. Focus on being helpful, informative, and mindful of student interests and budgets.`;
+// Store conversation histories by sessionId
+const conversationHistories = new Map();
 
 router.post('/', async (req, res) => {
   try {
-    const { message, college } = req.body;
+    const { message, college, sessionId } = req.body;
 
-    // Prepare the conversation context
+    // If it's the first time we see this session, initialize conversation
+    if (!conversationHistories.has(sessionId)) {
+      // Optionally personalize the system message if a college is provided right away
+      let personalizedSystemMessage = baseSystemMessage;
+      if (college) {
+        personalizedSystemMessage += `\n(Please focus especially on ${college} in your responses.)`;
+      }
+
+      conversationHistories.set(sessionId, [
+        { role: "system", content: personalizedSystemMessage }
+      ]);
+    }
+
+    // Get the existing conversation
+    const conversationHistory = conversationHistories.get(sessionId);
+
+    // If a college is specified, prepend that info to the user's message
     let userPrompt = message;
     if (college) {
       userPrompt = `Regarding ${college} area: ${message}`;
     }
 
+    // Add user message to history
+    conversationHistory.push({ role: "user", content: userPrompt });
+
+    // Include only the last 10 messages to stay within token limits
+    const recentMessages = conversationHistory.slice(-10);
+
+    // Call the OpenAI Chat Completion endpoint
     const completion = await openai.chat.completions.create({
       model: "gpt-3.5-turbo",
-      messages: [
-        { role: "system", content: systemMessage },
-        { role: "user", content: userPrompt }
-      ],
+      messages: recentMessages,
       temperature: 0.7,
       max_tokens: 500
     });
 
-    res.json({ response: completion.choices[0].message.content });
+    // Extract the chatbot's response
+    const assistantMessage = completion.choices[0].message.content;
+
+    // Save assistant response in conversation
+    conversationHistory.push({ role: "assistant", content: assistantMessage });
+
+    // Send chatbot response back to client
+    res.json({ response: assistantMessage });
   } catch (error) {
     console.error('Chat error:', error);
     res.status(500).json({ message: 'Error processing chat request' });
   }
 });
 
-module.exports = router; 
+module.exports = router;

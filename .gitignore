@@ -1,47 +1,31 @@
-# Dependencies
-node_modules/
-/.pnp
-.pnp.js
-
 # Environment files
 .env
 .env.local
-.env.development.local
-.env.test.local
-.env.production.local
+.env.*.local
+frontend/.env
+backend/.env
+
+# Dependencies
+node_modules/
+frontend/node_modules/
+backend/node_modules/
 
 # Build outputs
-/build
-/dist
-*.log
-
-# IDE and editor files
-.idea/
-.vscode/
-*.swp
-*.swo
-
-# OS files
-.DS_Store
-Thumbs.db
+dist/
+build/
+frontend/dist/
+backend/dist/
 
 # Debug logs
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Optional
-*.pem
-.vercel
-.env*.local
-
-# Testing
-/coverage
-
-# Production
-/frontend/dist
-/frontend/build
-
-# Backend uploads
-/backend/uploads/*
-!/backend/uploads/.gitkeep 
+# Editor directories and files
+.idea/
+.vscode/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw? 

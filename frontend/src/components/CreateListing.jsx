@@ -6,190 +6,519 @@ import {
   TextField,
   Button,
   Box,
-  FormControl,
-  InputLabel,
-  Select,
-  MenuItem,
   Grid,
+  FormControl,
+  FormControlLabel,
+  Checkbox,
+  Alert,
+  Paper,
+  InputAdornment,
+  FormHelperText,
+  FormGroup,
+  Divider,
 } from '@mui/material';
+import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
+import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 import { api } from '../services/api';
+
+const amenitiesList = {
+  wifi: 'WiFi',
+  parking: 'Parking',
+  laundry: 'In-unit Laundry',
+  ac: 'Air Conditioning',
+  heating: 'Heating',
+  gym: 'Gym Access',
+  pool: 'Pool Access',
+  furnished: 'Furnished',
+  dishwasher: 'Dishwasher',
+  security: 'Security System',
+  pets_allowed: 'Pets Allowed',
+  balcony: 'Balcony/Patio',
+  study_room: 'Study Room',
+};
 
 function CreateListing() {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     title: '',
     description: '',
-    price: '',
+    monthlyPrice: '',
+    nightlyPrice: '',
     bedrooms: '',
     bathrooms: '',
-    squareFeet: '',
-    propertyType: 'apartment',
-    location: '',
-    image: null,
+    address: '',
+    college: '',
+    distanceFromCampus: '',
+    availableFrom: null,
+    availableTo: null,
+    allowShortTerm: false,
+    allowLongTerm: true,
+    minimumStay: '',
+    maximumStay: '',
+    amenities: Object.keys(amenitiesList).reduce((acc, key) => ({ ...acc, [key]: false }), {}),
+    otherAmenities: [],
+    email: '',
+    phoneNumber: '',
+    images: []
   });
+
+  const [errors, setErrors] = useState({});
+  const [submitError, setSubmitError] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
-    setFormData(prevState => ({
-      ...prevState,
+    setFormData(prev => ({
+      ...prev,
       [name]: value
+    }));
+    // Clear error when field is edited
+    if (errors[name]) {
+      setErrors(prev => ({ ...prev, [name]: '' }));
+    }
+  };
+
+  const handleAmenityChange = (amenity) => {
+    setFormData(prev => ({
+      ...prev,
+      amenities: {
+        ...prev.amenities,
+        [amenity]: !prev.amenities[amenity]
+      }
     }));
   };
 
   const handleImageChange = (e) => {
-    setFormData(prevState => ({
-      ...prevState,
-      image: e.target.files[0]
+    const files = Array.from(e.target.files);
+    if (files.length < 4) {
+      setErrors(prev => ({
+        ...prev,
+        images: 'Please upload at least 4 images'
+      }));
+      return;
+    }
+    setFormData(prev => ({
+      ...prev,
+      images: files
     }));
+    setErrors(prev => ({ ...prev, images: '' }));
+  };
+
+  const validateForm = () => {
+    const newErrors = {};
+    
+    if (!formData.title.trim()) newErrors.title = 'Title is required';
+    if (!formData.description.trim()) newErrors.description = 'Description is required';
+    if (!formData.monthlyPrice) newErrors.monthlyPrice = 'Monthly price is required';
+    if (formData.allowShortTerm && !formData.nightlyPrice) {
+      newErrors.nightlyPrice = 'Nightly price is required for short-term rentals';
+    }
+    if (!formData.bedrooms) newErrors.bedrooms = 'Number of bedrooms is required';
+    if (!formData.bathrooms) newErrors.bathrooms = 'Number of bathrooms is required';
+    if (!formData.address.trim()) newErrors.address = 'Address is required';
+    if (!formData.college.trim()) newErrors.college = 'College name is required';
+    if (!formData.distanceFromCampus) newErrors.distanceFromCampus = 'Distance from campus is required';
+    if (!formData.availableFrom) newErrors.availableFrom = 'Available from date is required';
+    if (!formData.availableTo) newErrors.availableTo = 'Available to date is required';
+    if (!formData.email.trim()) newErrors.email = 'Email is required';
+    if (!formData.phoneNumber.trim()) newErrors.phoneNumber = 'Phone number is required';
+    if (!formData.images.length || formData.images.length < 4) {
+      newErrors.images = 'Please upload at least 4 images';
+    }
+
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setSubmitError('');
+
+    if (!validateForm()) {
+      setSubmitError('Please fill in all required fields correctly');
+      return;
+    }
+
     try {
       const data = new FormData();
       Object.keys(formData).forEach(key => {
-        data.append(key, formData[key]);
+        if (key === 'images') {
+          formData.images.forEach(image => {
+            data.append('images', image);
+          });
+        } else if (key === 'amenities') {
+          data.append('amenities', JSON.stringify(formData.amenities));
+        } else if (key === 'otherAmenities') {
+          data.append('otherAmenities', JSON.stringify(formData.otherAmenities));
+        } else if (key === 'availableFrom' || key === 'availableTo') {
+          data.append(key, formData[key].toISOString());
+        } else {
+          data.append(key, formData[key]);
+        }
       });
 
-      await api.createListing(data);
+      await api.post('/listings', data, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
       navigate('/');
     } catch (error) {
-      console.error('Error creating listing:', error);
+      setSubmitError(error.response?.data?.message || 'Error creating listing');
     }
   };
 
   return (
-    <Container maxWidth="md" sx={{ mt: 4 }}>
-      <Typography variant="h4" component="h1" gutterBottom>
-        Create a New Listing
-      </Typography>
-      <Box component="form" onSubmit={handleSubmit} sx={{ mt: 2 }}>
-        <Grid container spacing={2}>
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              label="Title"
-              name="title"
-              value={formData.title}
-              onChange={handleChange}
-              required
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              label="Description"
-              name="description"
-              value={formData.description}
-              onChange={handleChange}
-              multiline
-              rows={4}
-              required
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              fullWidth
-              label="Price"
-              name="price"
-              type="number"
-              value={formData.price}
-              onChange={handleChange}
-              required
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              fullWidth
-              label="Square Feet"
-              name="squareFeet"
-              type="number"
-              value={formData.squareFeet}
-              onChange={handleChange}
-              required
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              fullWidth
-              label="Bedrooms"
-              name="bedrooms"
-              type="number"
-              value={formData.bedrooms}
-              onChange={handleChange}
-              required
-            />
-          </Grid>
-          <Grid item xs={12} sm={6}>
-            <TextField
-              fullWidth
-              label="Bathrooms"
-              name="bathrooms"
-              type="number"
-              value={formData.bathrooms}
-              onChange={handleChange}
-              required
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <FormControl fullWidth>
-              <InputLabel>Property Type</InputLabel>
-              <Select
-                name="propertyType"
-                value={formData.propertyType}
+    <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
+      <Paper elevation={3} sx={{ p: 4 }}>
+        <Typography variant="h4" component="h1" gutterBottom align="center">
+          List Your Property
+        </Typography>
+
+        {submitError && (
+          <Alert severity="error" sx={{ mb: 2 }}>
+            {submitError}
+          </Alert>
+        )}
+
+        <Box component="form" onSubmit={handleSubmit}>
+          <Grid container spacing={3}>
+            {/* Basic Information */}
+            <Grid item xs={12}>
+              <Typography variant="h6" gutterBottom>
+                Basic Information
+              </Typography>
+            </Grid>
+
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label="Title"
+                name="title"
+                value={formData.title}
                 onChange={handleChange}
-                required
-              >
-                <MenuItem value="apartment">Apartment</MenuItem>
-                <MenuItem value="house">House</MenuItem>
-                <MenuItem value="studio">Studio</MenuItem>
-                <MenuItem value="room">Room</MenuItem>
-              </Select>
-            </FormControl>
-          </Grid>
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              label="Location"
-              name="location"
-              value={formData.location}
-              onChange={handleChange}
-              required
-            />
-          </Grid>
-          <Grid item xs={12}>
-            <Button
-              variant="contained"
-              component="label"
-            >
-              Upload Image
-              <input
-                type="file"
-                hidden
-                accept="image/*"
-                onChange={handleImageChange}
+                error={!!errors.title}
+                helperText={errors.title}
                 required
               />
-            </Button>
-            {formData.image && (
-              <Typography variant="body2" sx={{ mt: 1 }}>
-                Selected file: {formData.image.name}
+            </Grid>
+
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label="Description"
+                name="description"
+                value={formData.description}
+                onChange={handleChange}
+                multiline
+                rows={4}
+                error={!!errors.description}
+                helperText={errors.description || "Include all details about the property, including bedrooms, bathrooms, and special features"}
+                required
+              />
+            </Grid>
+
+            {/* Location Information */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Location Information
               </Typography>
-            )}
+            </Grid>
+
+            <Grid item xs={12}>
+              <TextField
+                fullWidth
+                label="Address"
+                name="address"
+                value={formData.address}
+                onChange={handleChange}
+                error={!!errors.address}
+                helperText={errors.address}
+                required
+              />
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="College/University"
+                name="college"
+                value={formData.college}
+                onChange={handleChange}
+                error={!!errors.college}
+                helperText={errors.college}
+                required
+              />
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Distance from Campus (miles)"
+                name="distanceFromCampus"
+                type="number"
+                value={formData.distanceFromCampus}
+                onChange={handleChange}
+                error={!!errors.distanceFromCampus}
+                helperText={errors.distanceFromCampus}
+                required
+                InputProps={{
+                  endAdornment: <InputAdornment position="end">miles</InputAdornment>,
+                }}
+              />
+            </Grid>
+
+            {/* Property Details */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Property Details
+              </Typography>
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Number of Bedrooms"
+                name="bedrooms"
+                type="number"
+                value={formData.bedrooms}
+                onChange={handleChange}
+                error={!!errors.bedrooms}
+                helperText={errors.bedrooms}
+                required
+              />
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Number of Bathrooms"
+                name="bathrooms"
+                type="number"
+                value={formData.bathrooms}
+                onChange={handleChange}
+                error={!!errors.bathrooms}
+                helperText={errors.bathrooms}
+                required
+              />
+            </Grid>
+
+            {/* Pricing and Availability */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Pricing and Availability
+              </Typography>
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Monthly Price"
+                name="monthlyPrice"
+                type="number"
+                value={formData.monthlyPrice}
+                onChange={handleChange}
+                error={!!errors.monthlyPrice}
+                helperText={errors.monthlyPrice}
+                required
+                InputProps={{
+                  startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                }}
+              />
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <FormControlLabel
+                control={
+                  <Checkbox
+                    checked={formData.allowShortTerm}
+                    onChange={(e) => setFormData(prev => ({
+                      ...prev,
+                      allowShortTerm: e.target.checked
+                    }))}
+                    name="allowShortTerm"
+                  />
+                }
+                label="Allow Short-term Rentals"
+              />
+              {formData.allowShortTerm && (
+                <TextField
+                  fullWidth
+                  label="Nightly Price"
+                  name="nightlyPrice"
+                  type="number"
+                  value={formData.nightlyPrice}
+                  onChange={handleChange}
+                  error={!!errors.nightlyPrice}
+                  helperText={errors.nightlyPrice}
+                  required
+                  InputProps={{
+                    startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                  }}
+                  sx={{ mt: 2 }}
+                />
+              )}
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <DatePicker
+                  label="Available From"
+                  value={formData.availableFrom}
+                  onChange={(newValue) => {
+                    setFormData(prev => ({
+                      ...prev,
+                      availableFrom: newValue
+                    }));
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      fullWidth
+                      error={!!errors.availableFrom}
+                      helperText={errors.availableFrom}
+                      required
+                    />
+                  )}
+                />
+              </LocalizationProvider>
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <LocalizationProvider dateAdapter={AdapterDayjs}>
+                <DatePicker
+                  label="Available To"
+                  value={formData.availableTo}
+                  onChange={(newValue) => {
+                    setFormData(prev => ({
+                      ...prev,
+                      availableTo: newValue
+                    }));
+                  }}
+                  renderInput={(params) => (
+                    <TextField
+                      {...params}
+                      fullWidth
+                      error={!!errors.availableTo}
+                      helperText={errors.availableTo}
+                      required
+                    />
+                  )}
+                />
+              </LocalizationProvider>
+            </Grid>
+
+            {/* Amenities */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Amenities
+              </Typography>
+              <FormGroup>
+                <Grid container spacing={2}>
+                  {Object.entries(amenitiesList).map(([key, label]) => (
+                    <Grid item xs={12} sm={6} md={4} key={key}>
+                      <FormControlLabel
+                        control={
+                          <Checkbox
+                            checked={formData.amenities[key]}
+                            onChange={() => handleAmenityChange(key)}
+                            name={key}
+                          />
+                        }
+                        label={label}
+                      />
+                    </Grid>
+                  ))}
+                </Grid>
+              </FormGroup>
+            </Grid>
+
+            {/* Contact Information */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Contact Information
+              </Typography>
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Email"
+                name="email"
+                type="email"
+                value={formData.email}
+                onChange={handleChange}
+                error={!!errors.email}
+                helperText={errors.email}
+                required
+              />
+            </Grid>
+
+            <Grid item xs={12} sm={6}>
+              <TextField
+                fullWidth
+                label="Phone Number"
+                name="phoneNumber"
+                value={formData.phoneNumber}
+                onChange={handleChange}
+                error={!!errors.phoneNumber}
+                helperText={errors.phoneNumber}
+                required
+              />
+            </Grid>
+
+            {/* Image Upload */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Property Images
+              </Typography>
+              <Button
+                variant="contained"
+                component="label"
+                fullWidth
+              >
+                Upload Images (Minimum 4)
+                <input
+                  type="file"
+                  hidden
+                  multiple
+                  accept="image/*"
+                  onChange={handleImageChange}
+                  required
+                />
+              </Button>
+              {errors.images && (
+                <FormHelperText error>{errors.images}</FormHelperText>
+              )}
+              {formData.images.length > 0 && (
+                <Typography variant="body2" sx={{ mt: 1 }}>
+                  Selected {formData.images.length} images
+                </Typography>
+              )}
+            </Grid>
+
+            {/* Submit Button */}
+            <Grid item xs={12}>
+              <Button
+                type="submit"
+                variant="contained"
+                color="primary"
+                size="large"
+                fullWidth
+                sx={{ mt: 2 }}
+              >
+                Create Listing
+              </Button>
+            </Grid>
           </Grid>
-          <Grid item xs={12}>
-            <Button
-              type="submit"
-              variant="contained"
-              color="primary"
-              size="large"
-              fullWidth
-            >
-              Create Listing
-            </Button>
-          </Grid>
-        </Grid>
-      </Box>
+        </Box>
+      </Paper>
     </Container>
   );
 }

@@ -17,7 +17,7 @@ mongoose.connect('mongodb://localhost:27017/college_rentals', {
 
 // Middleware
 app.use(cors({
-  origin: ['http://localhost:3003', 'http://127.0.0.1:3003'],
+  origin: ['http://localhost:3001', 'http://127.0.0.1:3001'],
   credentials: true
 }));
 app.use(express.json());

@@ -13,10 +13,12 @@ import {
 } from '@mui/material';
 import SchoolIcon from '@mui/icons-material/School';
 import theme from './theme';
-import CollegeSearch from './components/CollegeSearch';
-import SignIn from './components/auth/SignIn';
-import SignUp from './components/auth/SignUp';
-import CreateListing from './components/CreateListing';
+import CollegeSearch from './pages/CollegeSearch';
+import SignIn from './pages/auth/SignIn';
+import SignUp from './pages/auth/SignUp';
+import CreateListing from './pages/CreateListing';
+import ListingsView from './pages/ListingsView';
+import ListingDetail from './pages/ListingDetail';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -145,9 +147,11 @@ function App() {
           >
             <Routes>
               <Route path="/" element={<CollegeSearch />} />
-              <Route path="/signin" element={<SignIn setIsAuthenticated={setIsAuthenticated} />} />
-              <Route path="/signup" element={<SignUp setIsAuthenticated={setIsAuthenticated} />} />
+              <Route path="/college/:collegeName" element={<ListingsView />} />
               <Route path="/create-listing" element={<CreateListing />} />
+              <Route path="/listing/:id" element={<ListingDetail />} />
+              <Route path="/sign-in" element={<SignIn />} />
+              <Route path="/sign-up" element={<SignUp />} />
             </Routes>
           </Box>
         </Box>

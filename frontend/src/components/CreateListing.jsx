@@ -151,6 +151,16 @@ function CreateListing() {
           data.append('otherAmenities', JSON.stringify(formData.otherAmenities));
         } else if (key === 'availableFrom' || key === 'availableTo') {
           data.append(key, formData[key].toISOString());
+        } else if (key === 'minimumStay') {
+          // Set default minimum stay to 1 if not specified or invalid
+          const minStay = parseInt(formData[key]) || 1;
+          data.append(key, minStay.toString());
+        } else if (key === 'maximumStay') {
+          // Only append maximumStay if it's a valid number
+          const maxStay = parseInt(formData[key]);
+          if (!isNaN(maxStay)) {
+            data.append(key, maxStay.toString());
+          }
         } else {
           data.append(key, formData[key]);
         }

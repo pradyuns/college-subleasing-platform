@@ -1,99 +1,156 @@
 import React, { useState, useEffect } from 'react';
-import { BrowserRouter as Router, Routes, Route, Link } from 'react-router-dom';
-import { ThemeProvider, CssBaseline, AppBar, Toolbar, Typography, Button, Box } from '@mui/material';
-import AddHomeIcon from '@mui/icons-material/AddHome';
+import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from 'react-router-dom';
+import { ThemeProvider } from '@mui/material/styles';
+import CssBaseline from '@mui/material/CssBaseline';
+import { 
+  AppBar, 
+  Toolbar, 
+  Typography, 
+  Button, 
+  Box, 
+  Container,
+  Stack
+} from '@mui/material';
+import SchoolIcon from '@mui/icons-material/School';
 import theme from './theme';
-import SignIn from './components/SignIn';
-import SignUp from './components/SignUp';
-import CreateListing from './components/CreateListing';
 import CollegeSearch from './components/CollegeSearch';
-import { auth } from './services/api';
+import SignIn from './components/auth/SignIn';
+import SignUp from './components/auth/SignUp';
+import CreateListing from './components/CreateListing';
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
-  const [user, setUser] = useState(null);
 
   useEffect(() => {
-    const storedUser = localStorage.getItem('user');
-    if (storedUser) {
-      setUser(JSON.parse(storedUser));
+    // Check if user is logged in on component mount
+    const user = localStorage.getItem('user');
+    if (user) {
       setIsAuthenticated(true);
     }
   }, []);
 
-  const handleSignOut = async () => {
-    try {
-      await auth.signOut();
-      localStorage.removeItem('user');
-      setUser(null);
-      setIsAuthenticated(false);
-    } catch (error) {
-      console.error('Error signing out:', error);
-    }
-  };
-
-  const handleHomeClick = () => {
-    window.location.reload();
+  const handleSignOut = () => {
+    localStorage.removeItem('user');
+    setIsAuthenticated(false);
   };
 
   return (
     <ThemeProvider theme={theme}>
       <CssBaseline />
       <Router>
-        <AppBar position="static">
-          <Toolbar>
-            <Typography 
-              variant="h6" 
-              component="a"
-              href="/"
-              onClick={handleHomeClick}
-              sx={{ 
-                flexGrow: 1, 
-                textDecoration: 'none', 
-                color: 'inherit',
-                cursor: 'pointer'
-              }}
-            >
-              College Housing
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 2 }}>
-              {isAuthenticated ? (
-                <>
+        <Box 
+          sx={{ 
+            display: 'flex', 
+            flexDirection: 'column',
+            minHeight: '100vh'
+          }}
+        >
+          <AppBar 
+            position="fixed" 
+            elevation={0}
+            sx={{
+              backdropFilter: 'blur(20px)',
+              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+              borderBottom: '1px solid',
+              borderColor: 'divider'
+            }}
+          >
+            <Container maxWidth="lg">
+              <Toolbar 
+                sx={{ 
+                  py: 1,
+                  gap: 2
+                }}
+              >
+                <a 
+                  href="/"
+                  style={{ 
+                    textDecoration: 'none', 
+                    display: 'flex', 
+                    alignItems: 'center',
+                    gap: '8px'
+                  }}
+                >
+                  <SchoolIcon sx={{ color: 'primary.main', fontSize: '2rem' }} />
+                  <Typography 
+                    variant="h6" 
+                    component="div" 
+                    sx={{ 
+                      fontWeight: 600,
+                      color: 'primary.main',
+                      fontSize: '1.5rem'
+                    }}
+                  >
+                    College Housing
+                  </Typography>
+                </a>
+
+                <Box sx={{ flexGrow: 1 }} />
+
+                <Stack 
+                  direction="row" 
+                  spacing={2} 
+                  alignItems="center"
+                >
                   <Button
                     component={Link}
                     to="/create-listing"
-                    color="inherit"
-                    startIcon={<AddHomeIcon />}
+                    variant="text"
+                    color="primary"
+                    sx={{ 
+                      fontWeight: 500,
+                      fontSize: '1rem'
+                    }}
                   >
                     List Your Property
                   </Button>
-                  <Button
-                    color="inherit"
-                    onClick={handleSignOut}
-                  >
-                    Sign Out
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button component={Link} to="/signin" color="inherit">
-                    Sign In
-                  </Button>
-                  <Button component={Link} to="/signup" color="inherit">
-                    Sign Up
-                  </Button>
-                </>
-              )}
-            </Box>
-          </Toolbar>
-        </AppBar>
+                  {isAuthenticated ? (
+                    <Button
+                      onClick={handleSignOut}
+                      variant="contained"
+                      color="primary"
+                      sx={{ 
+                        fontWeight: 500,
+                        fontSize: '1rem'
+                      }}
+                    >
+                      Sign Out
+                    </Button>
+                  ) : (
+                    <Button
+                      component={Link}
+                      to="/signin"
+                      variant="contained"
+                      color="primary"
+                      sx={{ 
+                        fontWeight: 500,
+                        fontSize: '1rem'
+                      }}
+                    >
+                      Sign In
+                    </Button>
+                  )}
+                </Stack>
+              </Toolbar>
+            </Container>
+          </AppBar>
 
-        <Routes>
-          <Route path="/" element={<CollegeSearch />} />
-          <Route path="/signin" element={<SignIn setIsAuthenticated={setIsAuthenticated} />} />
-          <Route path="/signup" element={<SignUp setIsAuthenticated={setIsAuthenticated} />} />
-          <Route path="/create-listing" element={<CreateListing />} />
-        </Routes>
+          <Box 
+            component="main" 
+            sx={{ 
+              flexGrow: 1,
+              width: '100%',
+              mt: '64px' // Add margin-top to account for fixed AppBar
+            }}
+          >
+            <Routes>
+              <Route path="/" element={<CollegeSearch />} />
+              <Route path="/signin" element={<SignIn setIsAuthenticated={setIsAuthenticated} />} />
+              <Route path="/signup" element={<SignUp setIsAuthenticated={setIsAuthenticated} />} />
+              <Route path="/create-listing" element={<CreateListing />} />
+            </Routes>
+          </Box>
+        </Box>
       </Router>
     </ThemeProvider>
   );

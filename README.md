@@ -1,77 +1,73 @@
-# College Apartment Renting App
+# College Housing App
 
-A web application for college students to find and list apartments near their campus. Built with React, Node.js, Express, and MongoDB.
+A web application for college students to find and list housing near their campus.
+
+## Setup Instructions
+
+### Prerequisites
+- Node.js (v16 or higher)
+- MongoDB (v4.4 or higher)
+- npm or yarn
+
+### Backend Setup
+1. Navigate to the backend directory:
+   ```bash
+   cd backend
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install
+   ```
+
+3. Create a `.env` file in the backend directory with the following variables:
+   ```
+   PORT=3000
+   MONGODB_URI=mongodb://localhost:27017/college_rentals
+   JWT_SECRET=your_super_secret_jwt_key_2024
+   NODE_ENV=development
+   ```
+
+4. Start the backend server:
+   ```bash
+   npm run dev
+   ```
+
+### Frontend Setup
+1. Navigate to the frontend directory:
+   ```bash
+   cd frontend
+   ```
+
+2. Install dependencies:
+   ```bash
+   npm install --legacy-peer-deps
+   ```
+
+3. Start the frontend development server:
+   ```bash
+   npm run dev
+   ```
+
+The application should now be running at:
+- Frontend: http://localhost:3001
+- Backend: http://localhost:3000
 
 ## Features
-
-- User authentication (sign up, sign in, sign out)
+- User authentication (signup/login)
 - Property listing creation and management
-- Search properties by college
-- Filter listings by price, bedrooms, and distance from campus
-- View detailed property information
+- Search properties by college/university
+- Image upload for property listings
+- Detailed property information display
 - Contact property owners
-- AI-powered chatbot for local area information
 - Responsive design for mobile and desktop
 
 ## Tech Stack
-
 - Frontend: React, Material-UI, Vite
 - Backend: Node.js, Express
 - Database: MongoDB
 - Authentication: JWT
 - File Upload: Multer
-- AI Integration: OpenAI API
-
-## Setup
-
-### Prerequisites
-
-- Node.js (v14 or higher)
-- MongoDB
-- npm or yarn
-
-### Installation
-
-1. Clone the repository:
-```bash
-git clone [your-repo-url]
-cd [your-repo-name]
-```
-
-2. Install backend dependencies:
-```bash
-cd backend
-npm install
-```
-
-3. Install frontend dependencies:
-```bash
-cd frontend
-npm install
-```
-
-4. Create environment files:
-
-Backend (.env):
-```
-JWT_SECRET=your_super_secret_jwt_key_2024
-NODE_ENV=development
-OPENAI_API_KEY=your_openai_api_key
-```
-
-5. Start the servers:
-
-Backend:
-```bash
-cd backend
-npm run dev
-```
-
-Frontend:
-```bash
-cd frontend
-npm run dev
-```
 
 ## Contributing
 

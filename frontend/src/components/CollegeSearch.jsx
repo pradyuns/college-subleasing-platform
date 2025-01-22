@@ -14,7 +14,8 @@ import {
   Tabs,
   Tab,
   Divider,
-  Fade
+  Fade,
+  IconButton
 } from '@mui/material';
 import { colleges } from '../data/colleges';
 import ListingsView from './ListingsView';
@@ -28,6 +29,7 @@ import HomeIcon from '@mui/icons-material/Home';
 import { Link } from 'react-router-dom';
 import CollegeTownChatbot from './CollegeTownChatbot';
 import { getRandomCampusImage } from '../data/collegeImages';
+import RefreshIcon from '@mui/icons-material/Refresh';
 
 const CollegeSearch = () => {
   const [selectedCollege, setSelectedCollege] = useState(null);
@@ -58,19 +60,30 @@ const CollegeSearch = () => {
   }, [selectedCollege]);
 
   const handleCollegeSelect = (event, newValue) => {
-    setSelectedCollege(newValue);
-    // Add college to URL and refresh page
     if (newValue) {
       const searchParams = new URLSearchParams(window.location.search);
       searchParams.set('college', encodeURIComponent(newValue));
-      window.location.href = `${window.location.pathname}?${searchParams.toString()}`;
+      window.history.pushState({}, '', `${window.location.pathname}?${searchParams.toString()}`);
+      setSelectedCollege(newValue);
     } else {
-      window.location.href = window.location.pathname;
+      window.history.pushState({}, '', window.location.pathname);
+      setSelectedCollege(null);
     }
   };
 
   const handleTabChange = (event, newValue) => {
-    setTabValue(newValue);
+    if (newValue === 0) {
+      // Check if we are already on the home page
+      if (window.location.pathname === '/') {
+        // Force a reload if already at home
+        window.location.reload();
+      } else {
+        // Otherwise, navigate to home, causing a new page load
+        window.location.href = window.location.origin;
+      }
+    } else {
+      setTabValue(newValue);
+    }
   };
 
   // Updated filter function using includes()
@@ -114,8 +127,30 @@ const CollegeSearch = () => {
   ];
 
   const handleHomeClick = () => {
-    window.location.href = window.location.pathname;
+    window.location.href = window.location.origin;
   };
+  
+
+  const popularTowns = [
+    {
+      name: "Santa Barbara, CA",
+      description: "Perfect for beach lovers and summer sessions at UCSB",
+      image: "https://images.unsplash.com/photo-1597116615225-b8ff9c6e93ed?q=80&w=2970&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      college: "University of California, Santa Barbara"
+    },
+    {
+      name: "Berkeley, CA",
+      description: "Experience the vibrant Bay Area college culture",
+      image: "https://images.unsplash.com/photo-1504283242485-c68c10b5dbb1?q=80&w=3174&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D",
+      college: "University of California, Berkeley"
+    },
+    {
+      name: "Los Angeles, CA",
+      description: "Stay near UCLA or USC in the heart of LA",
+      image: "https://images.unsplash.com/photo-1515896769750-31548aa180ed?auto=format&fit=crop&q=80",
+      college: "University of California, Los Angeles"
+    }
+  ];
 
   return (
     <Box>
@@ -123,92 +158,119 @@ const CollegeSearch = () => {
       <Box 
         sx={{ 
           position: 'relative',
-          background: collegeImage 
+          background: selectedCollege 
             ? `linear-gradient(rgba(0, 0, 0, 0.6), rgba(0, 0, 0, 0.6)), url(${collegeImage})`
-            : theme.palette.primary.main,
+            : '#EDE7F6', // Light purple background
           backgroundSize: 'cover',
           backgroundPosition: 'center',
           backgroundRepeat: 'no-repeat',
-          minHeight: '500px',
+          minHeight: selectedCollege ? '400px' : '600px',
           width: '100%',
-          color: 'white',
-          py: 12,
+          color: selectedCollege ? 'white' : 'text.primary',
+          py: selectedCollege ? 8 : 12,
           mb: 6,
+          display: 'flex',
+          alignItems: 'center',
           transition: 'all 0.3s ease-in-out'
         }}
       >
         <Container maxWidth="md">
-          <Fade in={!selectedCollege}>
-            <Typography 
-              variant="h1" 
-              component="h1" 
-              gutterBottom 
-              align="center" 
-              sx={{ 
-                fontWeight: 'bold',
-                fontSize: { xs: '2.5rem', md: '4rem' },
-                mb: 4
-              }}
-            >
-              College Apartment Finder
-            </Typography>
-          </Fade>
-          
-          <Fade in={!selectedCollege}>
-            <Typography 
-              variant="h4" 
-              align="center" 
-              paragraph 
-              sx={{ mb: 6 }}
-            >
-              Whether you're looking for semester-long housing or a weekend getaway near campus
-            </Typography>
-          </Fade>
+          {!selectedCollege ? (
+            <>
+              <Fade in={true}>
+                <Typography 
+                  variant="h1" 
+                  component="h1" 
+                  gutterBottom 
+                  align="center" 
+                  sx={{ 
+                    fontWeight: 700,
+                    fontSize: { xs: '2.5rem', md: '4rem' },
+                    mb: 4,
+                    color: '#7C3AED', // Darker vibrant purple
+                    textShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                  }}
+                >
+                  College Apartment Finder
+                </Typography>
+              </Fade>
+              
+              <Fade in={true}>
+                <Typography 
+                  variant="h4" 
+                  align="center" 
+                  paragraph 
+                  sx={{ 
+                    mb: 6,
+                    fontWeight: 500,
+                    color: '#6B7280', // Darker gray for better contrast
+                    fontSize: { xs: '1.2rem', md: '1.5rem' },
+                    lineHeight: 1.6
+                  }}
+                >
+                  Whether you're looking for semester-long housing or a weekend getaway near campus
+                </Typography>
+              </Fade>
+            </>
+          ) : (
+            <Fade in={true}>
+              <Typography 
+                variant="h2" 
+                component="h1" 
+                gutterBottom 
+                align="center" 
+                sx={{ 
+                  fontWeight: 'bold',
+                  fontSize: { xs: '2rem', md: '3.5rem' },
+                  color: 'white',
+                  mb: 4
+                }}
+              >
+                {selectedCollege}
+              </Typography>
+            </Fade>
+          )}
 
-          <Fade in={selectedCollege}>
-            <Typography 
-              variant="h2" 
-              component="h1" 
-              gutterBottom 
-              align="center" 
-              sx={{ 
-                fontWeight: 'bold',
-                fontSize: { xs: '2rem', md: '3.5rem' }
-              }}
-            >
-              {selectedCollege}
-            </Typography>
-          </Fade>
-          
           <Paper 
             sx={{ 
-              p: 3,
+              p: 4,
               maxWidth: 800,
               mx: 'auto', 
               borderRadius: 3,
-              backgroundColor: 'rgba(255, 255, 255, 0.95)'
+              backgroundColor: 'rgba(255, 255, 255, 0.98)',
+              backdropFilter: 'blur(10px)',
+              boxShadow: '0 10px 25px -5px rgba(0,0,0,0.1)'
             }}
           >
             <Tabs
               value={tabValue}
               onChange={handleTabChange}
               centered
-              sx={{ mb: 3 }}
+              sx={{ 
+                mb: 4,
+                '& .MuiTab-root': {
+                  fontSize: '1.1rem',
+                  fontWeight: 500,
+                  py: 2,
+                  color: 'text.secondary',
+                  '&.Mui-selected': {
+                    color: 'primary.main'
+                  }
+                }
+              }}
             >
               <Tab 
-                icon={<HomeIcon />} 
+                icon={<HomeIcon />}
                 label="Student Housing" 
                 iconPosition="start"
-                sx={{ fontSize: '1.1rem', py: 2 }}
               />
               <Tab 
                 icon={<BeachAccessIcon />} 
                 label="Vacation Stays" 
                 iconPosition="start"
-                sx={{ fontSize: '1.1rem', py: 2 }}
               />
             </Tabs>
-            <Divider sx={{ mb: 3 }} />
+            <Divider sx={{ mb: 4 }} />
             <Autocomplete
               options={colleges}
               onChange={handleCollegeSelect}
@@ -241,8 +303,11 @@ const CollegeSearch = () => {
                     startAdornment: (
                       <>
                         <SearchIcon 
-                          color="action" 
-                          sx={{ mr: 1, fontSize: '1.5rem' }} 
+                          sx={{ 
+                            mr: 1, 
+                            fontSize: '1.5rem',
+                            color: 'primary.main'
+                          }} 
                         />
                         {params.InputProps.startAdornment}
                       </>
@@ -250,11 +315,6 @@ const CollegeSearch = () => {
                   }}
                   InputLabelProps={{
                     sx: { fontSize: '1.1rem' }
-                  }}
-                  sx={{
-                    '& .MuiAutocomplete-popper': {
-                      marginTop: '0.5rem'
-                    }
                   }}
                 />
               )}
@@ -267,7 +327,7 @@ const CollegeSearch = () => {
                   maxHeight: '300px',
                   '& .MuiAutocomplete-option': {
                     fontSize: '1.1rem',
-                    py: 1
+                    py: 1.5
                   }
                 }
               }}
@@ -278,21 +338,68 @@ const CollegeSearch = () => {
 
       {/* Features Section */}
       <Container maxWidth="lg" sx={{ mb: 8 }}>
-        <Typography variant="h4" align="center" gutterBottom sx={{ mb: 4 }}>
+        <Typography 
+          variant="h4" 
+          align="center" 
+          gutterBottom 
+          sx={{ 
+            mb: 6,
+            fontWeight: 600,
+            color: 'text.primary'
+          }}
+        >
           Why Choose Us?
         </Typography>
         <Grid container spacing={4}>
           {features.map((feature, index) => (
             <Grid item xs={12} md={4} key={index}>
-              <Card sx={{ height: '100%', textAlign: 'center', boxShadow: 2 }}>
+              <Card 
+                sx={{ 
+                  height: '100%', 
+                  textAlign: 'center', 
+                  p: 3,
+                  transition: 'transform 0.2s ease-in-out',
+                  '&:hover': {
+                    transform: 'translateY(-8px)'
+                  }
+                }}
+              >
                 <CardContent>
-                  <Box sx={{ mb: 2 }}>
-                    {feature.icon}
+                  <Box 
+                    sx={{ 
+                      mb: 3,
+                      display: 'flex',
+                      justifyContent: 'center',
+                      alignItems: 'center',
+                      width: 80,
+                      height: 80,
+                      borderRadius: '50%',
+                      backgroundColor: 'primary.light',
+                      mx: 'auto'
+                    }}
+                  >
+                    {React.cloneElement(feature.icon, {
+                      sx: { 
+                        fontSize: 40,
+                        color: 'primary.main'
+                      }
+                    })}
                   </Box>
-                  <Typography variant="h6" gutterBottom>
+                  <Typography 
+                    variant="h6" 
+                    gutterBottom
+                    sx={{ 
+                      fontWeight: 600,
+                      mb: 2
+                    }}
+                  >
                     {feature.title}
                   </Typography>
-                  <Typography variant="body1" color="text.secondary">
+                  <Typography 
+                    variant="body1" 
+                    color="text.secondary"
+                    sx={{ lineHeight: 1.6 }}
+                  >
                     {feature.description}
                   </Typography>
                 </CardContent>
@@ -306,70 +413,92 @@ const CollegeSearch = () => {
       {!selectedCollege && (
         <Box sx={{ bgcolor: 'grey.100', py: 8, mb: 6 }}>
           <Container maxWidth="lg">
-            <Typography variant="h4" align="center" gutterBottom sx={{ mb: 4 }}>
+            <Typography 
+              variant="h4" 
+              align="center" 
+              gutterBottom 
+              sx={{ 
+                mb: 6,
+                fontWeight: 600,
+                color: 'text.primary'
+              }}
+            >
               Popular College Towns
             </Typography>
             <Grid container spacing={4}>
-              <Grid item xs={12} md={4}>
-                <Card sx={{ height: '100%' }}>
-                  <Box
-                    sx={{
-                      height: 200,
-                      backgroundImage: 'url(https://source.unsplash.com/random/400x200/?santa-barbara)',
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
+              {popularTowns.map((town, index) => (
+                <Grid item xs={12} md={4} key={index}>
+                  <Card 
+                    sx={{ 
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      transition: 'transform 0.2s ease-in-out',
+                      '&:hover': {
+                        transform: 'translateY(-8px)',
+                        cursor: 'pointer'
+                      }
                     }}
-                  />
-                  <CardContent>
-                    <Typography variant="h6">
-                      Santa Barbara, CA
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Perfect for beach lovers and summer sessions at UCSB
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-              <Grid item xs={12} md={4}>
-                <Card sx={{ height: '100%' }}>
-                  <Box
-                    sx={{
-                      height: 200,
-                      backgroundImage: 'url(https://source.unsplash.com/random/400x200/?berkeley)',
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }}
-                  />
-                  <CardContent>
-                    <Typography variant="h6">
-                      Berkeley, CA
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Experience the vibrant Bay Area college culture
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
-              <Grid item xs={12} md={4}>
-                <Card sx={{ height: '100%' }}>
-                  <Box
-                    sx={{
-                      height: 200,
-                      backgroundImage: 'url(https://source.unsplash.com/random/400x200/?los-angeles)',
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }}
-                  />
-                  <CardContent>
-                    <Typography variant="h6">
-                      Los Angeles, CA
-                    </Typography>
-                    <Typography variant="body2" color="text.secondary">
-                      Stay near UCLA or USC in the heart of LA
-                    </Typography>
-                  </CardContent>
-                </Card>
-              </Grid>
+                    onClick={() => handleCollegeSelect(null, town.college)}
+                  >
+                    <Box
+                      sx={{
+                        position: 'relative',
+                        height: 240,
+                        overflow: 'hidden'
+                      }}
+                    >
+                      <Box
+                        component="img"
+                        src={town.image}
+                        alt={town.name}
+                        sx={{
+                          width: '100%',
+                          height: '100%',
+                          objectFit: 'cover',
+                          transition: 'transform 0.3s ease-in-out',
+                          '&:hover': {
+                            transform: 'scale(1.05)'
+                          }
+                        }}
+                      />
+                      <Box
+                        sx={{
+                          position: 'absolute',
+                          bottom: 0,
+                          left: 0,
+                          right: 0,
+                          background: 'linear-gradient(to top, rgba(0,0,0,0.7), transparent)',
+                          padding: 2,
+                          color: 'white'
+                        }}
+                      >
+                        <Typography 
+                          variant="h6"
+                          sx={{ 
+                            fontWeight: 600,
+                            textShadow: '0 2px 4px rgba(0,0,0,0.2)'
+                          }}
+                        >
+                          {town.name}
+                        </Typography>
+                      </Box>
+                    </Box>
+                    <CardContent sx={{ flexGrow: 1, bgcolor: 'white' }}>
+                      <Typography 
+                        variant="body1" 
+                        color="text.secondary"
+                        sx={{ 
+                          lineHeight: 1.6,
+                          mt: 1
+                        }}
+                      >
+                        {town.description}
+                      </Typography>
+                    </CardContent>
+                  </Card>
+                </Grid>
+              ))}
             </Grid>
           </Container>
         </Box>

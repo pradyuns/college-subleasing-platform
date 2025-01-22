@@ -10,33 +10,16 @@ import {
   Alert,
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
-import { validateEmail, validatePassword } from '../../utils/validation';
 import { auth } from '../../services/api';
-import SocialAuth from './SocialAuth';
 
-function SignIn() {
+function SignIn({ setIsAuthenticated }) {
   const [formData, setFormData] = useState({
     email: '',
     password: '',
   });
-  const [errors, setErrors] = useState({
-    email: '',
-    password: '',
-    general: ''
-  });
+  const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const navigate = useNavigate();
-
-  const validateForm = () => {
-    const newErrors = {
-      email: validateEmail(formData.email),
-      password: validatePassword(formData.password),
-      general: ''
-    };
-
-    setErrors(newErrors);
-    return !Object.values(newErrors).some(error => error !== '');
-  };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -44,30 +27,29 @@ function SignIn() {
       ...prev,
       [name]: value
     }));
-
-    // Clear error when user starts typing
-    setErrors(prev => ({
-      ...prev,
-      [name]: '',
-      general: ''
-    }));
+    setError(''); // Clear error when user types
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (validateForm()) {
-      setIsLoading(true);
-      try {
-        await auth.signIn(formData);
-        navigate('/'); // Redirect to home page after successful login
-      } catch (error) {
-        setErrors(prev => ({
-          ...prev,
-          general: error.message || 'Invalid email or password'
-        }));
-      } finally {
-        setIsLoading(false);
-      }
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const response = await auth.signIn(formData);
+      
+      // Store user data in localStorage
+      localStorage.setItem('user', JSON.stringify(response.user));
+      
+      // Update authentication state
+      setIsAuthenticated(true);
+      
+      // Navigate to home page
+      navigate('/');
+    } catch (error) {
+      setError(error.message || 'Invalid email or password');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -79,9 +61,9 @@ function SignIn() {
             Sign In
           </Typography>
           
-          {errors.general && (
+          {error && (
             <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
-              {errors.general}
+              {error}
             </Alert>
           )}
 
@@ -97,12 +79,6 @@ function SignIn() {
               autoFocus
               value={formData.email}
               onChange={handleChange}
-              error={!!errors.email}
-              helperText={errors.email}
-              onBlur={() => {
-                const emailError = validateEmail(formData.email);
-                setErrors(prev => ({ ...prev, email: emailError }));
-              }}
             />
             <TextField
               margin="normal"
@@ -115,14 +91,8 @@ function SignIn() {
               autoComplete="current-password"
               value={formData.password}
               onChange={handleChange}
-              error={!!errors.password}
-              helperText={errors.password}
-              onBlur={() => {
-                const passwordError = validatePassword(formData.password);
-                setErrors(prev => ({ ...prev, password: passwordError }));
-              }}
             />
-            
+
             <Button
               type="submit"
               fullWidth
@@ -132,8 +102,6 @@ function SignIn() {
             >
               {isLoading ? 'Signing in...' : 'Sign In'}
             </Button>
-            
-            <SocialAuth />
             
             <Box sx={{ mt: 2, textAlign: 'center' }}>
               <Link 

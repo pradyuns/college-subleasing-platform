@@ -4,6 +4,7 @@ const cors = require('cors');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 require('dotenv').config();
+const OpenAI = require('openai');
 
 const app = express();
 
@@ -27,8 +28,37 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/listings', require('./routes/listings'));
-// Temporarily disabled chat route
-// app.use('/api/chat', require('./routes/chat'));
+
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY // Make sure to add this to your .env file
+});
+
+app.post('/api/chat', async (req, res) => {
+  try {
+    const { messages } = req.body;
+
+    // Ensure we have the system message at the start
+    const systemMessage = {
+      role: "system",
+      content: "You are a helpful college town assistant. Only answer questions related to colleges, student housing, campus life, local activities, food spots, and events around colleges. If a question is not related to colleges or student life, politely explain that you can only help with college-related topics."
+    };
+
+    // Combine system message with conversation history
+    const fullMessages = [systemMessage, ...messages];
+
+    const completion = await openai.chat.completions.create({
+      model: "gpt-3.5-turbo",
+      messages: fullMessages,
+      max_tokens: 500,
+      temperature: 0.7,
+    });
+
+    res.json({ response: completion.choices[0].message.content });
+  } catch (error) {
+    console.error('OpenAI API error:', error);
+    res.status(500).json({ error: 'Failed to get response from AI' });
+  }
+});
 
 // Error handling middleware
 app.use((err, req, res, next) => {

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route, Link, useNavigate } from 'react-router-dom';
-import { ThemeProvider } from '@mui/material/styles';
+import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { 
   AppBar, 
@@ -19,6 +19,35 @@ import SignUp from './pages/auth/SignUp';
 import CreateListing from './pages/CreateListing';
 import ListingsView from './pages/ListingsView';
 import ListingDetail from './pages/ListingDetail';
+import CollegeTownChatbot from './components/CollegeTownChatbot';
+
+const customTheme = createTheme({
+  palette: {
+    primary: {
+      main: '#6B46C1', // Darker purple
+      dark: '#553C9A',
+      light: '#805AD5'
+    }
+  },
+  components: {
+    MuiButton: {
+      styleOverrides: {
+        contained: {
+          backgroundColor: '#6B46C1',
+          '&:hover': {
+            backgroundColor: '#553C9A'
+          }
+        },
+        text: {
+          color: '#6B46C1',
+          '&:hover': {
+            backgroundColor: 'rgba(107, 70, 193, 0.1)'
+          }
+        }
+      }
+    }
+  }
+});
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -37,7 +66,7 @@ function App() {
   };
 
   return (
-    <ThemeProvider theme={theme}>
+    <ThemeProvider theme={customTheme}>
       <CssBaseline />
       <Router>
         <Box 
@@ -57,37 +86,24 @@ function App() {
               borderColor: 'divider'
             }}
           >
-            <Container maxWidth="lg">
-              <Toolbar 
-                sx={{ 
-                  py: 1,
-                  gap: 2
-                }}
-              >
-                <a 
-                  href="/"
-                  style={{ 
-                    textDecoration: 'none', 
-                    display: 'flex', 
+            <Container maxWidth="xl">
+              <Toolbar disableGutters sx={{ justifyContent: 'space-between' }}>
+                <Typography
+                  variant="h6"
+                  component={Link}
+                  to="/"
+                  sx={{
+                    textDecoration: 'none',
+                    color: 'primary.main',
+                    fontWeight: 600,
+                    display: 'flex',
                     alignItems: 'center',
-                    gap: '8px'
+                    gap: 1
                   }}
                 >
-                  <SchoolIcon sx={{ color: 'primary.main', fontSize: '2rem' }} />
-                  <Typography 
-                    variant="h6" 
-                    component="div" 
-                    sx={{ 
-                      fontWeight: 600,
-                      color: 'primary.main',
-                      fontSize: '1.5rem'
-                    }}
-                  >
-                    College Housing
-                  </Typography>
-                </a>
-
-                <Box sx={{ flexGrow: 1 }} />
+                  <SchoolIcon />
+                  College Housing
+                </Typography>
 
                 <Stack 
                   direction="row" 
@@ -99,9 +115,18 @@ function App() {
                     to="/create-listing"
                     variant="text"
                     color="primary"
+                    onClick={() => {
+                      window.scrollTo({
+                        top: 0,
+                        behavior: 'smooth'
+                      });
+                    }}
                     sx={{ 
-                      fontWeight: 500,
-                      fontSize: '1rem'
+                      fontWeight: 600,
+                      fontSize: '1rem',
+                      '&:hover': {
+                        backgroundColor: 'rgba(107, 70, 193, 0.1)'
+                      }
                     }}
                   >
                     List Your Property
@@ -112,8 +137,13 @@ function App() {
                       variant="contained"
                       color="primary"
                       sx={{ 
-                        fontWeight: 500,
-                        fontSize: '1rem'
+                        fontWeight: 600,
+                        fontSize: '1rem',
+                        boxShadow: 'none',
+                        '&:hover': {
+                          boxShadow: 'none',
+                          backgroundColor: '#553C9A'
+                        }
                       }}
                     >
                       Sign Out
@@ -125,8 +155,13 @@ function App() {
                       variant="contained"
                       color="primary"
                       sx={{ 
-                        fontWeight: 500,
-                        fontSize: '1rem'
+                        fontWeight: 600,
+                        fontSize: '1rem',
+                        boxShadow: 'none',
+                        '&:hover': {
+                          boxShadow: 'none',
+                          backgroundColor: '#553C9A'
+                        }
                       }}
                     >
                       Sign In
@@ -150,10 +185,11 @@ function App() {
               <Route path="/college/:collegeName" element={<ListingsView />} />
               <Route path="/create-listing" element={<CreateListing />} />
               <Route path="/listing/:id" element={<ListingDetail />} />
-              <Route path="/sign-in" element={<SignIn />} />
-              <Route path="/sign-up" element={<SignUp />} />
+              <Route path="/signin" element={<SignIn setIsAuthenticated={setIsAuthenticated} />} />
+              <Route path="/signup" element={<SignUp />} />
             </Routes>
           </Box>
+          <CollegeTownChatbot />
         </Box>
       </Router>
     </ThemeProvider>

@@ -7,9 +7,12 @@ import {
   Typography,
   Paper,
   Alert,
-  Grid
+  Grid,
+  Avatar,
+  IconButton
 } from '@mui/material';
 import { Link, useNavigate } from 'react-router-dom';
+import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
 import { auth } from '../../services/api';
 
 const SignUp = () => {
@@ -17,11 +20,13 @@ const SignUp = () => {
     name: '',
     email: '',
     password: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    profilePicture: null
   });
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [previewUrl, setPreviewUrl] = useState('');
 
   const navigate = useNavigate();
 
@@ -30,6 +35,26 @@ const SignUp = () => {
       ...formData,
       [e.target.name]: e.target.value
     });
+  };
+
+  const handleImageChange = (e) => {
+    const file = e.target.files[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) { // 5MB limit
+        setError('Image size should be less than 5MB');
+        return;
+      }
+      
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setPreviewUrl(reader.result);
+        setFormData(prev => ({
+          ...prev,
+          profilePicture: file
+        }));
+      };
+      reader.readAsDataURL(file);
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -43,12 +68,15 @@ const SignUp = () => {
     }
 
     try {
-      const response = await auth.signUp({
-        name: formData.name,
-        email: formData.email,
-        password: formData.password
-      });
-      
+      const data = new FormData();
+      data.append('name', formData.name);
+      data.append('email', formData.email);
+      data.append('password', formData.password);
+      if (formData.profilePicture) {
+        data.append('profilePicture', formData.profilePicture);
+      }
+
+      const response = await auth.signUp(data);
       setSuccess('Account created successfully! Redirecting to sign in...');
       
       setTimeout(() => {
@@ -69,6 +97,31 @@ const SignUp = () => {
           
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
           {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
+
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
+            <input
+              accept="image/*"
+              style={{ display: 'none' }}
+              id="profile-picture-input"
+              type="file"
+              onChange={handleImageChange}
+            />
+            <label htmlFor="profile-picture-input">
+              <IconButton component="span">
+                <Avatar
+                  src={previewUrl}
+                  sx={{
+                    width: 100,
+                    height: 100,
+                    bgcolor: 'primary.main',
+                    cursor: 'pointer'
+                  }}
+                >
+                  {previewUrl ? null : <AddAPhotoIcon sx={{ fontSize: 40 }} />}
+                </Avatar>
+              </IconButton>
+            </label>
+          </Box>
 
           <form onSubmit={handleSubmit}>
             <Grid container spacing={2}>

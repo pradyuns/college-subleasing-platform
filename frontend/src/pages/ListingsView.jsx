@@ -18,6 +18,8 @@ import {
   MenuItem,
   TextField,
   IconButton,
+  CircularProgress,
+  Alert,
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
@@ -26,6 +28,7 @@ import BathtubIcon from '@mui/icons-material/Bathtub';
 import TuneIcon from '@mui/icons-material/Tune';
 import EditIcon from '@mui/icons-material/Edit';
 import { colleges } from '../data/colleges';
+import { api } from '../services/api';
 
 // Styled components
 const FiltersButton = styled(Button)({
@@ -57,6 +60,9 @@ const ListingsView = () => {
   const navigate = useNavigate();
   const [isFiltersOpen, setIsFiltersOpen] = useState(false);
   const [filteredListings, setFilteredListings] = useState([]);
+  const [listings, setListings] = useState([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState('');
   const [filters, setFilters] = useState({
     priceRange: [500, 3000],
     minPrice: '500',
@@ -72,45 +78,26 @@ const ListingsView = () => {
     }
   });
 
-  // Mock listings data with additional properties
-  const listings = [
-    {
-      id: 1,
-      title: 'Spacious Studio near Campus',
-      price: 850,
-      distance: 0.2,
-      beds: 1,
-      baths: 1,
-      image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267',
-      availability: 'Fall 2024',
-      furnished: true,
-      petsAllowed: true,
-      description: 'Beautiful studio apartment with modern amenities...',
-      amenities: ['Air Conditioning', 'In-unit Laundry', 'Dishwasher'],
-      images: [
-        'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267',
-        'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688'
-      ]
-    },
-    {
-      id: 2,
-      title: 'Modern 2BR Apartment',
-      price: 1200,
-      distance: 0.5,
-      beds: 2,
-      baths: 2,
-      image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688',
-      availability: 'Summer 2024',
-      furnished: false,
-      petsAllowed: false,
-      description: 'Spacious 2-bedroom apartment with great views...',
-      amenities: ['Parking', 'Gym', 'Pool'],
-      images: [
-        'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688',
-        'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267'
-      ]
-    },
-  ];
+  // Fetch listings from backend
+  useEffect(() => {
+    const fetchListings = async () => {
+      try {
+        setIsLoading(true);
+        const response = await api.get(`/listings?college=${encodeURIComponent(college)}`);
+        setListings(response.data);
+        setFilteredListings(response.data);
+      } catch (err) {
+        setError('Failed to fetch listings');
+        console.error('Error fetching listings:', err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    if (college) {
+      fetchListings();
+    }
+  }, [college]);
 
   // Filter logic
   useEffect(() => {
@@ -246,59 +233,81 @@ const ListingsView = () => {
           </FiltersButton>
         </Box>
 
+        {/* Loading and Error States */}
+        {isLoading && (
+          <Box sx={{ display: 'flex', justifyContent: 'center', my: 4 }}>
+            <CircularProgress />
+          </Box>
+        )}
+        {error && (
+          <Alert severity="error" sx={{ mb: 3 }}>
+            {error}
+          </Alert>
+        )}
+
         {/* Listings Grid */}
-        <Grid container spacing={3}>
-          {filteredListings.map((listing) => (
-            <Grid item xs={12} sm={6} key={listing.id}>
-              <ListingCard onClick={() => handleListingClick(listing.id)}>
-                <CardMedia
-                  component="img"
-                  height="240"
-                  image={listing.image}
-                  alt={listing.title}
-                />
-                <CardContent>
-                  <Stack spacing={2}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <Typography variant="h6" sx={{ fontWeight: 500 }}>
-                        {listing.title}
-                      </Typography>
-                      <Typography variant="h6" sx={{ color: '#9747FF', fontWeight: 500 }}>
-                        ${listing.price}/mo
-                      </Typography>
-                    </Box>
-                    
-                    <Box sx={{ display: 'flex', alignItems: 'center', color: 'text.secondary' }}>
-                      <LocationOnIcon sx={{ mr: 0.5, fontSize: 20 }} />
-                      <Typography variant="body2">
-                        {listing.distance} miles to campus
-                      </Typography>
-                    </Box>
+        {!isLoading && !error && (
+          <Grid container spacing={3}>
+            {filteredListings.length === 0 ? (
+              <Grid item xs={12}>
+                <Typography variant="h6" align="center" color="text.secondary">
+                  No listings found matching your criteria
+                </Typography>
+              </Grid>
+            ) : (
+              filteredListings.map((listing) => (
+                <Grid item xs={12} sm={6} key={listing._id}>
+                  <ListingCard onClick={() => handleListingClick(listing._id)}>
+                    <CardMedia
+                      component="img"
+                      height="240"
+                      image={listing.images[0]}
+                      alt={listing.title}
+                    />
+                    <CardContent>
+                      <Stack spacing={2}>
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                          <Typography variant="h6" sx={{ fontWeight: 500 }}>
+                            {listing.title}
+                          </Typography>
+                          <Typography variant="h6" sx={{ color: '#9747FF', fontWeight: 500 }}>
+                            ${listing.monthlyPrice}/mo
+                          </Typography>
+                        </Box>
+                        
+                        <Box sx={{ display: 'flex', alignItems: 'center', color: 'text.secondary' }}>
+                          <LocationOnIcon sx={{ mr: 0.5, fontSize: 20 }} />
+                          <Typography variant="body2">
+                            {listing.distanceFromCampus} miles to campus
+                          </Typography>
+                        </Box>
 
-                    <Box sx={{ display: 'flex', gap: 3 }}>
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <BedIcon sx={{ mr: 0.5, fontSize: 20 }} />
-                        <Typography variant="body2">
-                          {listing.beds} {listing.beds === 1 ? 'Bed' : 'Beds'}
-                        </Typography>
-                      </Box>
-                      <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                        <BathtubIcon sx={{ mr: 0.5, fontSize: 20 }} />
-                        <Typography variant="body2">
-                          {listing.baths} {listing.baths === 1 ? 'Bath' : 'Baths'}
-                        </Typography>
-                      </Box>
-                    </Box>
+                        <Box sx={{ display: 'flex', gap: 3 }}>
+                          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                            <BedIcon sx={{ mr: 0.5, fontSize: 20 }} />
+                            <Typography variant="body2">
+                              {listing.bedrooms} {listing.bedrooms === 1 ? 'Bed' : 'Beds'}
+                            </Typography>
+                          </Box>
+                          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                            <BathtubIcon sx={{ mr: 0.5, fontSize: 20 }} />
+                            <Typography variant="body2">
+                              {listing.bathrooms} {listing.bathrooms === 1 ? 'Bath' : 'Baths'}
+                            </Typography>
+                          </Box>
+                        </Box>
 
-                    <Typography variant="body2" color="text.secondary">
-                      Available {listing.availability}
-                    </Typography>
-                  </Stack>
-                </CardContent>
-              </ListingCard>
-            </Grid>
-          ))}
-        </Grid>
+                        <Typography variant="body2" color="text.secondary">
+                          Available {new Date(listing.availableFrom).toLocaleDateString()}
+                        </Typography>
+                      </Stack>
+                    </CardContent>
+                  </ListingCard>
+                </Grid>
+              ))
+            )}
+          </Grid>
+        )}
 
         {/* Filters Drawer */}
         <Drawer

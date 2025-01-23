@@ -16,10 +16,12 @@ import {
   FormHelperText,
   FormGroup,
   Divider,
+  Autocomplete,
 } from '@mui/material';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 import { api } from '../services/api';
+import { colleges } from '../data/colleges';
 
 const amenitiesList = {
   wifi: 'WiFi',
@@ -250,15 +252,27 @@ function CreateListing() {
             </Grid>
 
             <Grid item xs={12} sm={6}>
-              <TextField
-                fullWidth
-                label="College/University"
-                name="college"
+              <Autocomplete
+                options={colleges}
                 value={formData.college}
-                onChange={handleChange}
-                error={!!errors.college}
-                helperText={errors.college}
-                required
+                onChange={(event, newValue) => {
+                  setFormData(prev => ({
+                    ...prev,
+                    college: newValue || ''
+                  }));
+                  if (errors.college) {
+                    setErrors(prev => ({ ...prev, college: '' }));
+                  }
+                }}
+                renderInput={(params) => (
+                  <TextField
+                    {...params}
+                    label="College"
+                    required
+                    error={!!errors.college}
+                    helperText={errors.college}
+                  />
+                )}
               />
             </Grid>
 

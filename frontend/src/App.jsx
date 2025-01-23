@@ -9,7 +9,11 @@ import {
   Button, 
   Box, 
   Container,
-  Stack
+  Stack,
+  Avatar,
+  Menu,
+  MenuItem,
+  IconButton
 } from '@mui/material';
 import SchoolIcon from '@mui/icons-material/School';
 import theme from './theme';
@@ -51,11 +55,14 @@ const customTheme = createTheme({
 
 function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [anchorEl, setAnchorEl] = useState(null);
+  const [user, setUser] = useState(null);
 
   useEffect(() => {
     // Check if user is logged in on component mount
-    const user = localStorage.getItem('user');
-    if (user) {
+    const storedUser = localStorage.getItem('user');
+    if (storedUser) {
+      setUser(JSON.parse(storedUser));
       setIsAuthenticated(true);
     }
   }, []);
@@ -63,6 +70,16 @@ function App() {
   const handleSignOut = () => {
     localStorage.removeItem('user');
     setIsAuthenticated(false);
+    setUser(null);
+    setAnchorEl(null);
+  };
+
+  const handleProfileMenuOpen = (event) => {
+    setAnchorEl(event.currentTarget);
+  };
+
+  const handleProfileMenuClose = () => {
+    setAnchorEl(null);
   };
 
   return (
@@ -132,40 +149,62 @@ function App() {
                     List Your Property
                   </Button>
                   {isAuthenticated ? (
-                    <Button
-                      onClick={handleSignOut}
-                      variant="contained"
-                      color="primary"
-                      sx={{ 
-                        fontWeight: 600,
-                        fontSize: '1rem',
-                        boxShadow: 'none',
-                        '&:hover': {
-                          boxShadow: 'none',
-                          backgroundColor: '#553C9A'
-                        }
-                      }}
-                    >
-                      Sign Out
-                    </Button>
+                    <>
+                      <IconButton onClick={handleProfileMenuOpen}>
+                        <Avatar 
+                          src={user?.profilePicture} 
+                          alt={user?.name?.[0]?.toUpperCase() || 'U'}
+                          sx={{ 
+                            bgcolor: 'primary.main',
+                            width: 40,
+                            height: 40
+                          }}
+                        >
+                          {user?.name?.[0]?.toUpperCase() || 'U'}
+                        </Avatar>
+                      </IconButton>
+                      <Menu
+                        anchorEl={anchorEl}
+                        open={Boolean(anchorEl)}
+                        onClose={handleProfileMenuClose}
+                        transformOrigin={{ horizontal: 'right', vertical: 'top' }}
+                        anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
+                      >
+                        <MenuItem onClick={handleSignOut}>Sign Out</MenuItem>
+                      </Menu>
+                    </>
                   ) : (
-                    <Button
-                      component={Link}
-                      to="/signin"
-                      variant="contained"
-                      color="primary"
-                      sx={{ 
-                        fontWeight: 600,
-                        fontSize: '1rem',
-                        boxShadow: 'none',
-                        '&:hover': {
+                    <Stack direction="row" spacing={1}>
+                      <Button
+                        component={Link}
+                        to="/signin"
+                        variant="text"
+                        color="primary"
+                        sx={{ 
+                          fontWeight: 600,
+                          fontSize: '1rem'
+                        }}
+                      >
+                        Sign In
+                      </Button>
+                      <Button
+                        component={Link}
+                        to="/signup"
+                        variant="contained"
+                        color="primary"
+                        sx={{ 
+                          fontWeight: 600,
+                          fontSize: '1rem',
                           boxShadow: 'none',
-                          backgroundColor: '#553C9A'
-                        }
-                      }}
-                    >
-                      Sign In
-                    </Button>
+                          '&:hover': {
+                            boxShadow: 'none',
+                            backgroundColor: '#553C9A'
+                          }
+                        }}
+                      >
+                        Sign Up
+                      </Button>
+                    </Stack>
                   )}
                 </Stack>
               </Toolbar>

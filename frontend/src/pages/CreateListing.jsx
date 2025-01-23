@@ -17,6 +17,7 @@ import {
   FormGroup,
   Divider,
   Autocomplete,
+  Snackbar,
 } from '@mui/material';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
@@ -66,6 +67,7 @@ function CreateListing() {
 
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
+  const [showSuccess, setShowSuccess] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -154,11 +156,9 @@ function CreateListing() {
         } else if (key === 'availableFrom' || key === 'availableTo') {
           data.append(key, formData[key].toISOString());
         } else if (key === 'minimumStay') {
-          // Set default minimum stay to 1 if not specified or invalid
           const minStay = parseInt(formData[key]) || 1;
           data.append(key, minStay.toString());
         } else if (key === 'maximumStay') {
-          // Only append maximumStay if it's a valid number
           const maxStay = parseInt(formData[key]);
           if (!isNaN(maxStay)) {
             data.append(key, maxStay.toString());
@@ -174,7 +174,11 @@ function CreateListing() {
         },
       });
 
-      navigate('/');
+      setShowSuccess(true);
+      // Navigate after 2 seconds to show the success message
+      setTimeout(() => {
+        navigate('/');
+      }, 2000);
     } catch (error) {
       setSubmitError(error.response?.data?.message || 'Error creating listing');
     }
@@ -182,6 +186,12 @@ function CreateListing() {
 
   return (
     <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
+      <Snackbar
+        open={showSuccess}
+        autoHideDuration={2000}
+        message="Listing created successfully!"
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+      />
       <Paper elevation={3} sx={{ p: 4 }}>
         <Typography variant="h4" component="h1" gutterBottom align="center">
           List Your Property

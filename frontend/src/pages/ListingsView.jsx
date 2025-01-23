@@ -29,6 +29,7 @@ import TuneIcon from '@mui/icons-material/Tune';
 import EditIcon from '@mui/icons-material/Edit';
 import { colleges } from '../data/colleges';
 import { api } from '../services/api';
+import ListingDetail from './ListingDetail';
 
 // Styled components
 const FiltersButton = styled(Button)({
@@ -63,6 +64,8 @@ const ListingsView = () => {
   const [listings, setListings] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState('');
+  const [selectedListing, setSelectedListing] = useState(null);
+  const [isDetailOpen, setIsDetailOpen] = useState(false);
   const [filters, setFilters] = useState({
     priceRange: [500, 3000],
     minPrice: '500',
@@ -83,7 +86,7 @@ const ListingsView = () => {
     const fetchListings = async () => {
       try {
         setIsLoading(true);
-        const response = await api.get(`/listings?college=${encodeURIComponent(college)}`);
+        const response = await api.get(`/listings/college/${encodeURIComponent(college)}`);
         setListings(response.data);
         setFilteredListings(response.data);
       } catch (err) {
@@ -158,8 +161,14 @@ const ListingsView = () => {
     setFilteredListings(applyFilters());
   }, [filters]);
 
-  const handleListingClick = (listingId) => {
-    navigate(`/listing/${listingId}`);
+  const handleListingClick = (listing) => {
+    setSelectedListing(listing);
+    setIsDetailOpen(true);
+  };
+
+  const handleDetailClose = () => {
+    setIsDetailOpen(false);
+    setSelectedListing(null);
   };
 
   const handlePriceInputChange = (type, value) => {
@@ -257,11 +266,11 @@ const ListingsView = () => {
             ) : (
               filteredListings.map((listing) => (
                 <Grid item xs={12} sm={6} key={listing._id}>
-                  <ListingCard onClick={() => handleListingClick(listing._id)}>
+                  <ListingCard onClick={() => handleListingClick(listing)}>
                     <CardMedia
                       component="img"
                       height="240"
-                      image={listing.images[0]}
+                      image={`${api.defaults.baseURL}/${listing.images[0]}`}
                       alt={listing.title}
                     />
                     <CardContent>
@@ -491,6 +500,13 @@ const ListingsView = () => {
             </Stack>
           </Box>
         </Drawer>
+
+        {/* Listing Detail Dialog */}
+        <ListingDetail
+          open={isDetailOpen}
+          onClose={handleDetailClose}
+          listing={selectedListing}
+        />
       </Container>
     </Box>
   );

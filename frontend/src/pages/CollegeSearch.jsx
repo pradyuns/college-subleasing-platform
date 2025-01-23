@@ -58,7 +58,7 @@ const CollegeSearch = () => {
 
   const handleCollegeSelect = (event, newValue) => {
     if (newValue) {
-      navigate(`/college/${encodeURIComponent(newValue)}`);
+      navigate(`/listings/${encodeURIComponent(newValue)}`);
     }
   };
 
@@ -214,7 +214,7 @@ const CollegeSearch = () => {
             {popularTowns.map((town) => (
               <Card
                 key={town.name}
-                onClick={() => navigate(`/college/${encodeURIComponent(town.college)}`)}
+                onClick={() => navigate(`/listings/${encodeURIComponent(town.college)}`)}
                 sx={{
                   height: '100%',
                   display: 'flex',

@@ -182,7 +182,7 @@ function App() {
           >
             <Routes>
               <Route path="/" element={<CollegeSearch />} />
-              <Route path="/college/:collegeName" element={<ListingsView />} />
+              <Route path="/listings/:college" element={<ListingsView />} />
               <Route path="/create-listing" element={<CreateListing />} />
               <Route path="/listing/:id" element={<ListingDetail />} />
               <Route path="/signin" element={<SignIn setIsAuthenticated={setIsAuthenticated} />} />

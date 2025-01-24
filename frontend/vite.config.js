@@ -6,7 +6,15 @@ export default defineConfig({
   server: {
     port: 3001,
     proxy: {
-      '/api': 'http://localhost:3000'
+      '/api': {
+        target: 'http://localhost:3000',
+        changeOrigin: true,
+        secure: false,
+        rewrite: (path) => path.replace(/^\/api/, '')
+      }
     }
+  },
+  define: {
+    'import.meta.env.VITE_API_URL': JSON.stringify('/api')
   }
 }) 

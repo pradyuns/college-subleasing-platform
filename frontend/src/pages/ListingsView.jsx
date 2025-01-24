@@ -270,7 +270,7 @@ const ListingsView = () => {
                     <CardMedia
                       component="img"
                       height="240"
-                      image={`${api.defaults.baseURL}/${listing.images[0]}`}
+                      image={`${import.meta.env.VITE_SERVER_URL}/${listing.images[0]}`}
                       alt={listing.title}
                     />
                     <CardContent>

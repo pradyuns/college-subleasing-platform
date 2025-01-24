@@ -100,7 +100,7 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
                 <Box
                   key={index}
                   component="img"
-                  src={`${import.meta.env.VITE_SERVER_URL}/${image}`}
+                  src={image}
                   alt={`Property image ${index + 1}`}
                   sx={{
                     width: 300,

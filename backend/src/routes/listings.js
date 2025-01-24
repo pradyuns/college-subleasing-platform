@@ -1,9 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const multer = require('multer');
-const path = require('path');
-const fs = require('fs');
-const { v4: uuidv4 } = require('uuid');
+const { upload } = require('../config/s3');
 const Listing = require('../models/Listing');
 const jwt = require('jsonwebtoken');
 
@@ -23,35 +20,7 @@ const authenticate = async (req, res, next) => {
   }
 };
 
-// Configure multer for handling file uploads
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    const uploadDir = 'uploads/';
-    if (!fs.existsSync(uploadDir)) {
-      fs.mkdirSync(uploadDir, { recursive: true });
-    }
-    cb(null, uploadDir);
-  },
-  filename: function (req, file, cb) {
-    cb(null, uuidv4() + path.extname(file.originalname));
-  }
-});
-
-const upload = multer({ 
-  storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
-  },
-  fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
-      cb(null, true);
-    } else {
-      cb(new Error('Not an image! Please upload an image.'), false);
-    }
-  }
-});
-
-// Create a new listing - now with authentication
+// Create a new listing - now with S3 upload
 router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
   try {
     const {
@@ -76,8 +45,8 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       phoneNumber
     } = req.body;
 
-    // Get the uploaded image paths
-    const imagePaths = req.files.map(file => file.path);
+    // Get the S3 URLs of uploaded images
+    const imageUrls = req.files.map(file => file.location);
 
     // Create the listing in the database
     const listing = new Listing({
@@ -90,7 +59,7 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       address,
       college,
       distanceFromCampus: parseFloat(distanceFromCampus) || 0,
-      images: imagePaths,
+      images: imageUrls,
       availableFrom: new Date(availableFrom),
       availableTo: new Date(availableTo),
       allowShortTerm: allowShortTerm === 'true',
@@ -99,7 +68,7 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       maximumStay: maximumStay ? (parseInt(maximumStay) || null) : null,
       amenities: JSON.parse(amenities),
       otherAmenities: JSON.parse(otherAmenities || '[]'),
-      owner: req.user._id, // Now we can safely use the authenticated user's ID
+      owner: req.user._id,
       email,
       phoneNumber
     });

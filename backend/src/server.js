@@ -9,7 +9,7 @@ const OpenAI = require('openai');
 const app = express();
 
 // Connect to MongoDB
-mongoose.connect('mongodb://localhost:27017/college_rentals', {
+mongoose.connect(process.env.MONGODB_URI, {
   useNewUrlParser: true,
   useUnifiedTopology: true
 })
@@ -18,7 +18,7 @@ mongoose.connect('mongodb://localhost:27017/college_rentals', {
 
 // Middleware
 app.use(cors({
-  origin: ['http://localhost:3001', 'http://127.0.0.1:3001'],
+  origin: process.env.FRONTEND_URL,
   credentials: true
 }));
 app.use(express.json());

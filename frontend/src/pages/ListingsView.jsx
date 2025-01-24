@@ -27,9 +27,9 @@ import BedIcon from '@mui/icons-material/Bed';
 import BathtubIcon from '@mui/icons-material/Bathtub';
 import TuneIcon from '@mui/icons-material/Tune';
 import EditIcon from '@mui/icons-material/Edit';
+import ListingDetail from './ListingDetail';
 import { colleges } from '../data/colleges';
 import { api } from '../services/api';
-import ListingDetail from './ListingDetail';
 
 // Styled components
 const FiltersButton = styled(Button)({

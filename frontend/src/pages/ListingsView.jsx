@@ -20,6 +20,11 @@ import {
   IconButton,
   CircularProgress,
   Alert,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  DialogActions,
+  Snackbar
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import LocationOnIcon from '@mui/icons-material/LocationOn';
@@ -27,9 +32,11 @@ import BedIcon from '@mui/icons-material/Bed';
 import BathtubIcon from '@mui/icons-material/Bathtub';
 import TuneIcon from '@mui/icons-material/Tune';
 import EditIcon from '@mui/icons-material/Edit';
+import CloseIcon from '@mui/icons-material/Close';
+import DeleteIcon from '@mui/icons-material/Delete';
 import ListingDetail from './ListingDetail';
 import { colleges } from '../data/colleges';
-import { api } from '../services/api';
+import { api, auth, listings as listingsApi } from '../services/api';
 
 // Styled components
 const FiltersButton = styled(Button)({
@@ -66,6 +73,9 @@ const ListingsView = () => {
   const [error, setError] = useState('');
   const [selectedListing, setSelectedListing] = useState(null);
   const [isDetailOpen, setIsDetailOpen] = useState(false);
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [currentUser, setCurrentUser] = useState(null);
   const [filters, setFilters] = useState({
     priceRange: [500, 3000],
     minPrice: '500',
@@ -87,6 +97,7 @@ const ListingsView = () => {
       try {
         setIsLoading(true);
         const response = await api.get(`/listings/college/${encodeURIComponent(college)}`);
+        console.log('Fetched listings:', response.data);
         setListings(response.data);
         setFilteredListings(response.data);
       } catch (err) {
@@ -101,6 +112,14 @@ const ListingsView = () => {
       fetchListings();
     }
   }, [college]);
+
+  useEffect(() => {
+    const user = auth.getCurrentUser();
+    console.log('Setting current user:', user);
+    if (user) {
+      setCurrentUser(user);
+    }
+  }, []);
 
   // Filter logic
   useEffect(() => {
@@ -162,6 +181,9 @@ const ListingsView = () => {
   }, [filters]);
 
   const handleListingClick = (listing) => {
+    console.log('Current User ID:', currentUser?._id);
+    console.log('Selected Listing Owner ID:', listing.owner?._id);
+    console.log('Owner ID Match:', currentUser?._id === listing.owner?._id);
     setSelectedListing(listing);
     setIsDetailOpen(true);
   };
@@ -200,6 +222,23 @@ const ListingsView = () => {
   const handleCollegeChange = (event) => {
     const newCollege = event.target.value;
     navigate(`/listings/${encodeURIComponent(newCollege)}`);
+  };
+
+  const handleDeleteListing = async (listingId) => {
+    try {
+      await listingsApi.delete(listingId);
+      setSnackbarMessage('Listing deleted successfully');
+      setSnackbarOpen(true);
+      setIsDetailOpen(false);
+      // Refresh the listings
+      const response = await api.get(`/listings/college/${encodeURIComponent(college)}`);
+      setListings(response.data);
+      setFilteredListings(response.data);
+    } catch (error) {
+      console.error('Error deleting listing:', error);
+      setSnackbarMessage(error.message || 'Error deleting listing');
+      setSnackbarOpen(true);
+    }
   };
 
   return (
@@ -501,11 +540,33 @@ const ListingsView = () => {
           </Box>
         </Drawer>
 
-        {/* Listing Detail Dialog */}
-        <ListingDetail
-          open={isDetailOpen}
-          onClose={handleDetailClose}
-          listing={selectedListing}
+        {/* Listing Detail */}
+        {selectedListing && (
+          <ListingDetail
+            open={isDetailOpen}
+            onClose={handleDetailClose}
+            listing={selectedListing}
+            onDelete={currentUser?._id === selectedListing.owner?._id ? 
+              () => handleDeleteListing(selectedListing._id) : 
+              undefined}
+          />
+        )}
+
+        <Snackbar
+          open={snackbarOpen}
+          autoHideDuration={6000}
+          onClose={() => setSnackbarOpen(false)}
+          message={snackbarMessage}
+          action={
+            <IconButton
+              size="small"
+              aria-label="close"
+              color="inherit"
+              onClick={() => setSnackbarOpen(false)}
+            >
+              <CloseIcon fontSize="small" />
+            </IconButton>
+          }
         />
       </Container>
     </Box>

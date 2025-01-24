@@ -11,7 +11,7 @@ import {
 import { Link, useNavigate } from 'react-router-dom';
 import { auth } from '../../services/api';
 
-const SignIn = ({ setIsAuthenticated }) => {
+const SignIn = ({ setIsAuthenticated, setUser }) => {
   const navigate = useNavigate();
   const [formData, setFormData] = useState({
     email: '',
@@ -20,6 +20,7 @@ const SignIn = ({ setIsAuthenticated }) => {
 
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
@@ -32,22 +33,25 @@ const SignIn = ({ setIsAuthenticated }) => {
     e.preventDefault();
     setError('');
     setSuccess('');
+    setIsLoading(true);
 
     try {
-      const data = await auth.signIn(formData);
+      const response = await auth.signIn(formData);
       setSuccess('Signed in successfully!');
       
-      // Store user data in localStorage
-      localStorage.setItem('user', JSON.stringify(data.user));
+      // Store user data in localStorage and update app state
+      const userData = response.user;
+      localStorage.setItem('user', JSON.stringify(userData));
+      setUser(userData);
       setIsAuthenticated(true);
       
-      // Navigate first, then reload
+      // Navigate to home page
       navigate('/');
-      setTimeout(() => {
-        window.location.reload();
-      }, 100);
     } catch (err) {
-      setError(err.message || 'An error occurred while signing in');
+      console.error('Sign in error:', err);
+      setError(err.message || 'Invalid email or password. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -71,6 +75,8 @@ const SignIn = ({ setIsAuthenticated }) => {
               fullWidth
               required
               margin="normal"
+              type="email"
+              autoComplete="email"
             />
             <TextField
               name="password"
@@ -81,14 +87,16 @@ const SignIn = ({ setIsAuthenticated }) => {
               fullWidth
               required
               margin="normal"
+              autoComplete="current-password"
             />
             <Button
               type="submit"
               variant="contained"
               fullWidth
               sx={{ mt: 3, mb: 2 }}
+              disabled={isLoading}
             >
-              Sign In
+              {isLoading ? 'Signing in...' : 'Sign In'}
             </Button>
             <Typography variant="body2" align="center">
               Don't have an account?{' '}
@@ -101,6 +109,6 @@ const SignIn = ({ setIsAuthenticated }) => {
       </Box>
     </Container>
   );
-};
+}
 
 export default SignIn; 

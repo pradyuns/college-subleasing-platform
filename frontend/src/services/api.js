@@ -21,12 +21,24 @@ export const auth = {
   signIn: async (credentials) => {
     try {
       const response = await api.post('/auth/login', credentials);
-      if (response.data.user) {
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+      if (!response.data || !response.data.user) {
+        throw new Error('Invalid response from server');
       }
+      const user = {
+        ...response.data.user,
+        _id: response.data.user._id.toString()
+      };
+      localStorage.setItem('user', JSON.stringify(user));
       return response.data;
     } catch (error) {
-      throw error.response?.data || { message: 'An error occurred during sign in' };
+      console.error('Sign in error:', error);
+      if (error.response?.status === 401) {
+        throw { message: 'Invalid email or password' };
+      } else if (error.response?.data?.message) {
+        throw { message: error.response.data.message };
+      } else {
+        throw { message: 'An error occurred during sign in. Please try again.' };
+      }
     }
   },
 
@@ -34,7 +46,11 @@ export const auth = {
     try {
       const response = await api.post('/auth/register', userData);
       if (response.data.user) {
-        localStorage.setItem('user', JSON.stringify(response.data.user));
+        const user = {
+          ...response.data.user,
+          _id: response.data.user._id.toString()
+        };
+        localStorage.setItem('user', JSON.stringify(user));
       }
       return response.data;
     } catch (error) {
@@ -55,6 +71,17 @@ export const auth = {
     const user = localStorage.getItem('user');
     return user ? JSON.parse(user) : null;
   },
+};
+
+export const listings = {
+  delete: async (listingId) => {
+    try {
+      const response = await api.delete(`/listings/${listingId}`);
+      return response.data;
+    } catch (error) {
+      throw error.response?.data || { message: 'An error occurred while deleting the listing' };
+    }
+  }
 };
 
 export { api };

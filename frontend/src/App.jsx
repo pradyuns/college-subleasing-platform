@@ -224,7 +224,7 @@ function App() {
               <Route path="/listings/:college" element={<ListingsView />} />
               <Route path="/create-listing" element={<CreateListing />} />
               <Route path="/listing/:id" element={<ListingDetail />} />
-              <Route path="/signin" element={<SignIn setIsAuthenticated={setIsAuthenticated} />} />
+              <Route path="/signin" element={<SignIn setIsAuthenticated={setIsAuthenticated} setUser={setUser} />} />
               <Route path="/signup" element={<SignUp />} />
             </Routes>
           </Box>

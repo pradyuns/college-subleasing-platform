@@ -88,7 +88,14 @@ router.get('/college/:college', async (req, res) => {
     const listings = await Listing.find({ college })
       .populate('owner', '_id')
       .select('title description monthlyPrice nightlyPrice bedrooms bathrooms address college distanceFromCampus images availableFrom availableTo allowShortTerm allowLongTerm minimumStay maximumStay amenities otherAmenities owner email phoneNumber');
-    res.json(listings);
+    
+    // Convert owner ObjectId to string for easier comparison in frontend
+    const listingsWithStringIds = listings.map(listing => ({
+      ...listing.toObject(),
+      owner: { _id: listing.owner._id.toString() }
+    }));
+    
+    res.json(listingsWithStringIds);
   } catch (error) {
     res.status(500).json({ message: 'Error fetching listings', error: error.message });
   }

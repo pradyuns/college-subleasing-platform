@@ -88,44 +88,48 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
+    console.log('Login attempt for email:', email); // Add logging
 
     // Check if user exists
     const user = await User.findOne({ email });
     if (!user) {
+      console.log('User not found');
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
     // Validate password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
+      console.log('Invalid password');
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
     // Create and return JWT token
     const token = jwt.sign(
       { userId: user._id },
-      'your_jwt_secret', // Replace with your actual secret from env
+      process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
 
     res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax', // Changed from 'strict' to 'lax'
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
 
+    console.log('Login successful for user:', user._id);
     res.json({
       message: 'Logged in successfully',
       user: {
-        id: user._id,
+        _id: user._id, // Added _id to match frontend expectations
         name: user.name,
         email: user.email
       }
     });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ message: 'Error logging in' });
+    res.status(500).json({ message: error.message || 'Error logging in' });
   }
 });
 

@@ -1,0 +1,31 @@
+services:
+  # Backend API service
+  - type: web
+    name: college-housing-backend
+    env: node
+    rootDir: Project1/backend
+    buildCommand: npm install
+    startCommand: node src/server.js
+    envVars:
+      - key: MONGODB_URI
+        sync: false
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_REGION
+        sync: false
+      - key: AWS_BUCKET_NAME
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+
+  # Frontend static site
+  - type: static
+    name: college-housing-frontend
+    rootDir: Project1/frontend
+    buildCommand: npm install && npm run build
+    publishDir: dist
+    envVars:
+      - key: VITE_API_URL
+        sync: false 

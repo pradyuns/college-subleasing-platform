@@ -1,8 +1,5 @@
-// List of accredited colleges in the United States
+// List of University of California schools
 export const colleges = [
-  // California Universities and Colleges
-
-  // University of California System
   'University of California, Berkeley',
   'University of California, Davis',
   'University of California, Irvine',
@@ -12,6 +9,5 @@ export const colleges = [
   'University of California, San Diego',
   'University of California, San Francisco',
   'University of California, Santa Barbara',
-  'University of California, Santa Cruz',
-
+  'University of California, Santa Cruz'
 ].sort(); 

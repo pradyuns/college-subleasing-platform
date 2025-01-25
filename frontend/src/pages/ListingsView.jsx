@@ -76,15 +76,15 @@ const ListingsView = () => {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
-  const [filters, setFilters] = useState({
-    priceRange: [500, 3000],
-    minPrice: '500',
-    maxPrice: '3000',
+  const [activeFilters, setActiveFilters] = useState({
+    priceRange: [0, 10000],
+    minPrice: '0',
+    maxPrice: '10000',
     bedrooms: 'all',
     bathrooms: 'all',
     furnished: 'all',
     petsAllowed: 'all',
-    distance: 2,
+    distance: 15,
     dateRange: {
       start: null,
       end: null
@@ -96,13 +96,17 @@ const ListingsView = () => {
     const fetchListings = async () => {
       try {
         setIsLoading(true);
-        const data = await listingsApi.getListingsByCollege(college);
-        console.log('Fetched listings:', data);
+        setError('');
+        console.log('Fetching listings for college:', decodeURIComponent(college));
+        const data = await listingsApi.getListingsByCollege(decodeURIComponent(college));
+        console.log('Received listings:', data);
         setListings(data);
         setFilteredListings(data);
       } catch (err) {
-        setError('Failed to fetch listings');
-        console.error('Error fetching listings:', err);
+        console.error('Error in ListingsView:', err);
+        setError(err.message || 'Failed to fetch listings');
+        setListings([]);
+        setFilteredListings([]);
       } finally {
         setIsLoading(false);
       }
@@ -126,49 +130,41 @@ const ListingsView = () => {
     const applyFilters = () => {
       return listings.filter(listing => {
         // Price filter
-        if (listing.price < filters.priceRange[0] || listing.price > filters.priceRange[1]) {
+        const monthlyPrice = parseFloat(listing.monthlyPrice);
+        if (monthlyPrice < activeFilters.priceRange[0] || monthlyPrice > activeFilters.priceRange[1]) {
           return false;
         }
 
         // Bedrooms filter
-        if (filters.bedrooms !== 'all') {
-          if (filters.bedrooms === 'studio' && listing.beds !== 0) return false;
-          if (filters.bedrooms === '4' && listing.beds < 4) return false;
-          if (filters.bedrooms !== 'studio' && filters.bedrooms !== '4' && 
-              listing.beds !== parseInt(filters.bedrooms)) return false;
+        if (activeFilters.bedrooms !== 'all') {
+          const bedroomCount = parseInt(listing.bedrooms);
+          if (activeFilters.bedrooms === 'studio' && bedroomCount !== 0) return false;
+          if (activeFilters.bedrooms === '4' && bedroomCount < 4) return false;
+          if (activeFilters.bedrooms !== 'studio' && activeFilters.bedrooms !== '4' && 
+              bedroomCount !== parseInt(activeFilters.bedrooms)) return false;
         }
 
         // Bathrooms filter
-        if (filters.bathrooms !== 'all') {
-          if (filters.bathrooms === '3' && listing.baths < 3) return false;
-          if (filters.bathrooms !== '3' && listing.baths !== parseFloat(filters.bathrooms)) return false;
-        }
-
-        // Furnished filter
-        if (filters.furnished !== 'all' && 
-            listing.furnished !== (filters.furnished === 'yes')) {
-          return false;
-        }
-
-        // Pets filter
-        if (filters.petsAllowed !== 'all' && 
-            listing.petsAllowed !== (filters.petsAllowed === 'yes')) {
-          return false;
+        if (activeFilters.bathrooms !== 'all') {
+          const bathroomCount = parseFloat(listing.bathrooms);
+          if (activeFilters.bathrooms === '3' && bathroomCount < 3) return false;
+          if (activeFilters.bathrooms !== '3' && bathroomCount !== parseFloat(activeFilters.bathrooms)) return false;
         }
 
         // Distance filter
-        if (filters.distance < 10 && listing.distance > filters.distance) {
+        const distance = parseFloat(listing.distanceFromCampus);
+        if (distance > activeFilters.distance) {
           return false;
         }
 
         // Date range filter
-        if (filters.dateRange.start && filters.dateRange.end) {
-          // Add your date filtering logic here based on your availability format
-          // This is just a placeholder - implement based on your actual date format
-          const availabilityDate = new Date(listing.availability);
-          const startDate = new Date(filters.dateRange.start);
-          const endDate = new Date(filters.dateRange.end);
-          if (availabilityDate < startDate || availabilityDate > endDate) {
+        if (activeFilters.dateRange.start && activeFilters.dateRange.end) {
+          const availableFrom = new Date(listing.availableFrom);
+          const availableTo = new Date(listing.availableTo);
+          const filterStart = new Date(activeFilters.dateRange.start);
+          const filterEnd = new Date(activeFilters.dateRange.end);
+          
+          if (availableFrom > filterEnd || availableTo < filterStart) {
             return false;
           }
         }
@@ -177,8 +173,9 @@ const ListingsView = () => {
       });
     };
 
-    setFilteredListings(applyFilters());
-  }, [filters]);
+    const filteredResults = applyFilters();
+    setFilteredListings(filteredResults);
+  }, [activeFilters, listings]);
 
   const handleListingClick = (listing) => {
     console.log('Current User ID:', currentUser?._id);
@@ -196,13 +193,13 @@ const ListingsView = () => {
   const handlePriceInputChange = (type, value) => {
     const numValue = value === '' ? 0 : Number(value);
     if (type === 'min') {
-      setFilters(prev => ({
+      setActiveFilters(prev => ({
         ...prev,
         minPrice: value,
         priceRange: [numValue, prev.priceRange[1]]
       }));
     } else {
-      setFilters(prev => ({
+      setActiveFilters(prev => ({
         ...prev,
         maxPrice: value,
         priceRange: [prev.priceRange[0], numValue]
@@ -211,7 +208,7 @@ const ListingsView = () => {
   };
 
   const handleSliderChange = (event, newValue) => {
-    setFilters(prev => ({
+    setActiveFilters(prev => ({
       ...prev,
       priceRange: newValue,
       minPrice: newValue[0].toString(),
@@ -221,6 +218,7 @@ const ListingsView = () => {
 
   const handleCollegeChange = (event) => {
     const newCollege = event.target.value;
+    setError(''); // Clear any existing errors
     navigate(`/listings/${encodeURIComponent(newCollege)}`);
   };
 
@@ -239,6 +237,11 @@ const ListingsView = () => {
       setSnackbarMessage(error.message || 'Error deleting listing');
       setSnackbarOpen(true);
     }
+  };
+
+  const handleApplyFilters = () => {
+    setActiveFilters(activeFilters);
+    setIsFiltersOpen(false);
   };
 
   return (
@@ -372,7 +375,7 @@ const ListingsView = () => {
               <Box>
                 <Typography gutterBottom>Price Range (per month)</Typography>
                 <Slider
-                  value={filters.priceRange}
+                  value={activeFilters.priceRange}
                   onChange={handleSliderChange}
                   valueLabelDisplay="auto"
                   min={0}
@@ -390,7 +393,7 @@ const ListingsView = () => {
                 <Stack direction="row" spacing={2} sx={{ mt: 2 }}>
                   <TextField
                     label="Min Price"
-                    value={filters.minPrice}
+                    value={activeFilters.minPrice}
                     onChange={(e) => handlePriceInputChange('min', e.target.value)}
                     type="number"
                     InputProps={{
@@ -400,7 +403,7 @@ const ListingsView = () => {
                   />
                   <TextField
                     label="Max Price"
-                    value={filters.maxPrice}
+                    value={activeFilters.maxPrice}
                     onChange={(e) => handlePriceInputChange('max', e.target.value)}
                     type="number"
                     InputProps={{
@@ -414,8 +417,8 @@ const ListingsView = () => {
               <FormControl fullWidth>
                 <InputLabel>Bedrooms</InputLabel>
                 <Select
-                  value={filters.bedrooms}
-                  onChange={(e) => setFilters({ ...filters, bedrooms: e.target.value })}
+                  value={activeFilters.bedrooms}
+                  onChange={(e) => setActiveFilters({ ...activeFilters, bedrooms: e.target.value })}
                   label="Bedrooms"
                 >
                   <MenuItem value="all">All</MenuItem>
@@ -430,8 +433,8 @@ const ListingsView = () => {
               <FormControl fullWidth>
                 <InputLabel>Bathrooms</InputLabel>
                 <Select
-                  value={filters.bathrooms}
-                  onChange={(e) => setFilters({ ...filters, bathrooms: e.target.value })}
+                  value={activeFilters.bathrooms}
+                  onChange={(e) => setActiveFilters({ ...activeFilters, bathrooms: e.target.value })}
                   label="Bathrooms"
                 >
                   <MenuItem value="all">All</MenuItem>
@@ -446,8 +449,8 @@ const ListingsView = () => {
               <FormControl fullWidth>
                 <InputLabel>Furnished</InputLabel>
                 <Select
-                  value={filters.furnished}
-                  onChange={(e) => setFilters({ ...filters, furnished: e.target.value })}
+                  value={activeFilters.furnished}
+                  onChange={(e) => setActiveFilters({ ...activeFilters, furnished: e.target.value })}
                   label="Furnished"
                 >
                   <MenuItem value="all">All</MenuItem>
@@ -459,8 +462,8 @@ const ListingsView = () => {
               <FormControl fullWidth>
                 <InputLabel>Pets Allowed</InputLabel>
                 <Select
-                  value={filters.petsAllowed}
-                  onChange={(e) => setFilters({ ...filters, petsAllowed: e.target.value })}
+                  value={activeFilters.petsAllowed}
+                  onChange={(e) => setActiveFilters({ ...activeFilters, petsAllowed: e.target.value })}
                   label="Pets Allowed"
                 >
                   <MenuItem value="all">All</MenuItem>
@@ -472,8 +475,8 @@ const ListingsView = () => {
               <Box>
                 <Typography gutterBottom>Distance from Campus (miles)</Typography>
                 <Slider
-                  value={filters.distance}
-                  onChange={(e, newValue) => setFilters({ ...filters, distance: newValue })}
+                  value={activeFilters.distance}
+                  onChange={(e, newValue) => setActiveFilters({ ...activeFilters, distance: newValue })}
                   valueLabelDisplay="auto"
                   min={0}
                   max={15}
@@ -500,10 +503,10 @@ const ListingsView = () => {
                   <TextField
                     label="Start Date"
                     type="date"
-                    value={filters.dateRange.start || ''}
-                    onChange={(e) => setFilters({
-                      ...filters,
-                      dateRange: { ...filters.dateRange, start: e.target.value }
+                    value={activeFilters.dateRange.start || ''}
+                    onChange={(e) => setActiveFilters({
+                      ...activeFilters,
+                      dateRange: { ...activeFilters.dateRange, start: e.target.value }
                     })}
                     InputLabelProps={{ shrink: true }}
                     fullWidth
@@ -511,10 +514,10 @@ const ListingsView = () => {
                   <TextField
                     label="End Date"
                     type="date"
-                    value={filters.dateRange.end || ''}
-                    onChange={(e) => setFilters({
-                      ...filters,
-                      dateRange: { ...filters.dateRange, end: e.target.value }
+                    value={activeFilters.dateRange.end || ''}
+                    onChange={(e) => setActiveFilters({
+                      ...activeFilters,
+                      dateRange: { ...activeFilters.dateRange, end: e.target.value }
                     })}
                     InputLabelProps={{ shrink: true }}
                     fullWidth
@@ -525,7 +528,7 @@ const ListingsView = () => {
               <Button
                 variant="contained"
                 fullWidth
-                onClick={() => setIsFiltersOpen(false)}
+                onClick={handleApplyFilters}
                 sx={{
                   mt: 2,
                   bgcolor: '#9747FF',

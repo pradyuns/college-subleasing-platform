@@ -85,24 +85,56 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
 router.get('/college/:college', async (req, res) => {
   try {
     const { college } = req.params;
-    console.log('Fetching listings for college:', decodeURIComponent(college));
+    const decodedCollege = decodeURIComponent(college);
+    console.log('Fetching listings for college:', decodedCollege);
     
-    const listings = await Listing.find({ college: decodeURIComponent(college) })
+    const listings = await Listing.find({ college: decodedCollege })
       .populate('owner', '_id')
       .select('title description monthlyPrice nightlyPrice bedrooms bathrooms address college distanceFromCampus images availableFrom availableTo allowShortTerm allowLongTerm minimumStay maximumStay amenities otherAmenities owner email phoneNumber');
     
-    console.log(`Found ${listings.length} listings for college:`, college);
+    console.log(`Found ${listings.length} listings for college:`, decodedCollege);
     
     // Convert owner ObjectId to string for easier comparison in frontend
     const listingsWithStringIds = listings.map(listing => ({
       ...listing.toObject(),
-      owner: { _id: listing.owner._id.toString() }
+      owner: listing.owner ? { _id: listing.owner._id.toString() } : null
     }));
     
+    // Return empty array if no listings found
     res.json(listingsWithStringIds);
   } catch (error) {
     console.error('Error fetching listings:', error);
-    res.status(500).json({ message: 'Error fetching listings', error: error.message });
+    res.status(500).json({ 
+      message: 'Error fetching listings',
+      error: error.message 
+    });
+  }
+});
+
+// Get listings for authenticated user
+router.get('/my-listings', authenticate, async (req, res) => {
+  try {
+    const listings = await Listing.find({ owner: req.user._id })
+      .populate('owner', 'name email')
+      .sort({ createdAt: -1 });
+
+    // Convert owner ObjectId to string for easier comparison in frontend
+    const listingsWithStringIds = listings.map(listing => ({
+      ...listing.toObject(),
+      owner: listing.owner ? {
+        _id: listing.owner._id.toString(),
+        name: listing.owner.name,
+        email: listing.owner.email
+      } : null
+    }));
+
+    res.json(listingsWithStringIds);
+  } catch (error) {
+    console.error('Error fetching user listings:', error);
+    res.status(500).json({ 
+      message: 'Error fetching your listings',
+      error: error.message 
+    });
   }
 });
 

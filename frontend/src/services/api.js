@@ -77,12 +77,26 @@ export const listings = {
   getListingsByCollege: async (college) => {
     try {
       console.log('Fetching listings for college:', college);
-      const response = await api.get(`/listings/college/${encodeURIComponent(college)}`);
+      const encodedCollege = encodeURIComponent(college);
+      const response = await api.get(`/listings/college/${encodedCollege}`);
       console.log('Listings response:', response.data);
-      return response.data;
+      return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
-      console.error('Error fetching listings:', error.response?.data || error);
-      throw error.response?.data || { message: 'Failed to fetch listings' };
+      console.error('Error fetching listings:', error);
+      if (error.response?.status === 404) {
+        return []; // Return empty array for no listings found
+      }
+      throw new Error(error.response?.data?.message || 'Failed to fetch listings');
+    }
+  },
+  
+  getMyListings: async () => {
+    try {
+      const response = await api.get('/listings/my-listings');
+      return Array.isArray(response.data) ? response.data : [];
+    } catch (error) {
+      console.error('Error fetching my listings:', error);
+      throw new Error(error.response?.data?.message || 'Failed to fetch your listings');
     }
   },
   
@@ -91,8 +105,8 @@ export const listings = {
       const response = await api.delete(`/listings/${listingId}`);
       return response.data;
     } catch (error) {
-      console.error('Error deleting listing:', error.response?.data || error);
-      throw error.response?.data || { message: 'An error occurred while deleting the listing' };
+      console.error('Error deleting listing:', error);
+      throw new Error(error.response?.data?.message || 'An error occurred while deleting the listing');
     }
   }
 };

@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 const api = axios.create({
-  baseURL: import.meta.env.VITE_API_URL,
+  baseURL: '/api',
   headers: {
     'Content-Type': 'application/json',
   },
@@ -12,7 +12,7 @@ const api = axios.create({
 api.interceptors.response.use(
   response => response,
   error => {
-    console.error('API Error:', error);
+    console.error('API Error:', error.response || error);
     return Promise.reject(error);
   }
 );
@@ -74,11 +74,24 @@ export const auth = {
 };
 
 export const listings = {
+  getListingsByCollege: async (college) => {
+    try {
+      console.log('Fetching listings for college:', college);
+      const response = await api.get(`/listings/college/${encodeURIComponent(college)}`);
+      console.log('Listings response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error fetching listings:', error.response?.data || error);
+      throw error.response?.data || { message: 'Failed to fetch listings' };
+    }
+  },
+  
   delete: async (listingId) => {
     try {
       const response = await api.delete(`/listings/${listingId}`);
       return response.data;
     } catch (error) {
+      console.error('Error deleting listing:', error.response?.data || error);
       throw error.response?.data || { message: 'An error occurred while deleting the listing' };
     }
   }

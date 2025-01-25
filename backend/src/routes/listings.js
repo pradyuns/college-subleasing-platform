@@ -85,9 +85,13 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
 router.get('/college/:college', async (req, res) => {
   try {
     const { college } = req.params;
-    const listings = await Listing.find({ college })
+    console.log('Fetching listings for college:', decodeURIComponent(college));
+    
+    const listings = await Listing.find({ college: decodeURIComponent(college) })
       .populate('owner', '_id')
       .select('title description monthlyPrice nightlyPrice bedrooms bathrooms address college distanceFromCampus images availableFrom availableTo allowShortTerm allowLongTerm minimumStay maximumStay amenities otherAmenities owner email phoneNumber');
+    
+    console.log(`Found ${listings.length} listings for college:`, college);
     
     // Convert owner ObjectId to string for easier comparison in frontend
     const listingsWithStringIds = listings.map(listing => ({
@@ -97,6 +101,7 @@ router.get('/college/:college', async (req, res) => {
     
     res.json(listingsWithStringIds);
   } catch (error) {
+    console.error('Error fetching listings:', error);
     res.status(500).json({ message: 'Error fetching listings', error: error.message });
   }
 });

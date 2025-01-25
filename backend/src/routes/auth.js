@@ -88,20 +88,20 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    console.log('Login attempt for email:', email); // Add logging
+    console.log('Login attempt for email:', email);
 
     // Check if user exists
     const user = await User.findOne({ email });
     if (!user) {
       console.log('User not found');
-      return res.status(400).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Validate password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       console.log('Invalid password');
-      return res.status(400).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Create and return JWT token
@@ -111,10 +111,11 @@ router.post('/login', async (req, res) => {
       { expiresIn: '24h' }
     );
 
+    // Set cookie with more permissive settings for development
     res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax', // Changed from 'strict' to 'lax'
+      sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
 
@@ -122,14 +123,15 @@ router.post('/login', async (req, res) => {
     res.json({
       message: 'Logged in successfully',
       user: {
-        _id: user._id, // Added _id to match frontend expectations
+        _id: user._id,
         name: user.name,
-        email: user.email
+        email: user.email,
+        profilePicture: user.profilePicture
       }
     });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ message: error.message || 'Error logging in' });
+    res.status(500).json({ message: 'An error occurred during sign in. Please try again.' });
   }
 });
 

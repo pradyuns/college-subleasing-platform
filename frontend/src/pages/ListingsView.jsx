@@ -96,10 +96,10 @@ const ListingsView = () => {
     const fetchListings = async () => {
       try {
         setIsLoading(true);
-        const response = await api.get(`/listings/college/${encodeURIComponent(college)}`);
-        console.log('Fetched listings:', response.data);
-        setListings(response.data);
-        setFilteredListings(response.data);
+        const data = await listingsApi.getListingsByCollege(college);
+        console.log('Fetched listings:', data);
+        setListings(data);
+        setFilteredListings(data);
       } catch (err) {
         setError('Failed to fetch listings');
         console.error('Error fetching listings:', err);
@@ -231,9 +231,9 @@ const ListingsView = () => {
       setSnackbarOpen(true);
       setIsDetailOpen(false);
       // Refresh the listings
-      const response = await api.get(`/listings/college/${encodeURIComponent(college)}`);
-      setListings(response.data);
-      setFilteredListings(response.data);
+      const data = await listingsApi.getListingsByCollege(college);
+      setListings(data);
+      setFilteredListings(data);
     } catch (error) {
       console.error('Error deleting listing:', error);
       setSnackbarMessage(error.message || 'Error deleting listing');

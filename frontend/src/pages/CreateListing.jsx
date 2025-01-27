@@ -21,7 +21,7 @@ import {
 } from '@mui/material';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
-import { api } from '../services/api';
+import { listings } from '../services/api';
 import { colleges } from '../data/colleges';
 
 const amenitiesList = {
@@ -68,6 +68,8 @@ function CreateListing() {
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
   const [showSuccess, setShowSuccess] = useState(false);
+  const [snackbarMessage, setSnackbarMessage] = useState('');
+  const [snackbarOpen, setSnackbarOpen] = useState(false);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -151,45 +153,31 @@ function CreateListing() {
           });
         } else if (key === 'amenities') {
           data.append('amenities', JSON.stringify(formData.amenities));
-        } else if (key === 'otherAmenities') {
-          data.append('otherAmenities', JSON.stringify(formData.otherAmenities));
         } else if (key === 'availableFrom' || key === 'availableTo') {
           data.append(key, formData[key].toISOString());
-        } else if (key === 'minimumStay') {
-          const minStay = parseInt(formData[key]) || 1;
-          data.append(key, minStay.toString());
-        } else if (key === 'maximumStay') {
-          const maxStay = parseInt(formData[key]);
-          if (!isNaN(maxStay)) {
-            data.append(key, maxStay.toString());
-          }
         } else {
           data.append(key, formData[key]);
         }
       });
 
-      await api.post('/listings', data, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
-
-      setShowSuccess(true);
-      // Navigate after 2 seconds to show the success message
+      await listings.createListing(data);
+      setSnackbarMessage('Listing created successfully!');
+      setSnackbarOpen(true);
       setTimeout(() => {
-        navigate('/');
+        navigate('/my-listings');
       }, 2000);
     } catch (error) {
-      setSubmitError(error.response?.data?.message || 'Error creating listing');
+      console.error('Error creating listing:', error);
+      setSubmitError(error.message || 'Failed to create listing. Please try again.');
     }
   };
 
   return (
     <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
       <Snackbar
-        open={showSuccess}
+        open={snackbarOpen}
         autoHideDuration={2000}
-        message="Listing created successfully!"
+        message={snackbarMessage}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       />
       <Paper elevation={3} sx={{ p: 4 }}>

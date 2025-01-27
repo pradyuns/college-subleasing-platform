@@ -134,6 +134,23 @@ export const listings = {
     }
   },
   
+  createListing: async (listingData) => {
+    try {
+      console.log('Creating listing with data:', listingData);
+      const config = {
+        headers: listingData instanceof FormData ? 
+          { 'Content-Type': 'multipart/form-data' } : 
+          { 'Content-Type': 'application/json' }
+      };
+      const response = await api.post('/listings', listingData, config);
+      console.log('Create listing response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error creating listing:', error);
+      throw new Error(error.response?.data?.message || 'Failed to create listing');
+    }
+  },
+  
   getMyListings: async () => {
     try {
       const response = await api.get('/listings/my-listings');

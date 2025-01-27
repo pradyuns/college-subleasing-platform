@@ -1,6 +1,7 @@
 import axios from 'axios';
 
-const baseURL = import.meta.env.VITE_API_URL || '/api';
+// Get the base URL from environment variable, fallback to local development URL
+const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
 
 const api = axios.create({
   baseURL,
@@ -13,6 +14,10 @@ const api = axios.create({
 // Add request interceptor for debugging
 api.interceptors.request.use(
   config => {
+    // For multipart/form-data, don't set Content-Type header
+    if (config.data instanceof FormData) {
+      delete config.headers['Content-Type'];
+    }
     console.log('API Request:', {
       url: config.url,
       method: config.method,
@@ -49,7 +54,7 @@ export const auth = {
   signIn: async (credentials) => {
     try {
       console.log('Attempting sign in for email:', credentials.email);
-      const response = await api.post('/auth/login', credentials);
+      const response = await api.post('/api/auth/login', credentials);
       console.log('Sign in response:', response.data);
       
       if (!response.data || !response.data.user) {
@@ -89,7 +94,7 @@ export const auth = {
           { 'Content-Type': 'application/json' }
       };
 
-      const response = await api.post('/auth/register', userData, config);
+      const response = await api.post('/api/auth/register', userData, config);
       if (response.data.user) {
         const user = {
           ...response.data.user,
@@ -100,7 +105,6 @@ export const auth = {
       return response.data;
     } catch (error) {
       console.error('Sign up error:', error.response?.data || error);
-      // Check for specific error messages from the backend
       if (error.response?.data?.message === 'User already exists') {
         throw { message: 'This email is already registered. Please try signing in instead.' };
       }

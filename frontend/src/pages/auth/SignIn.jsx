@@ -1,14 +1,16 @@
 import React, { useState } from 'react';
 import {
   Box,
-  Button,
   Container,
-  TextField,
-  Typography,
   Paper,
-  Alert
+  TextField,
+  Button,
+  Typography,
+  Alert,
+  Link,
+  CircularProgress
 } from '@mui/material';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { auth } from '../../services/api';
 
 const SignIn = ({ setIsAuthenticated, setUser }) => {
@@ -17,9 +19,7 @@ const SignIn = ({ setIsAuthenticated, setUser }) => {
     email: '',
     password: ''
   });
-
   const [error, setError] = useState('');
-  const [success, setSuccess] = useState('');
   const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
@@ -27,29 +27,24 @@ const SignIn = ({ setIsAuthenticated, setUser }) => {
       ...formData,
       [e.target.name]: e.target.value
     });
+    setError(''); // Clear error when user types
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
-    setSuccess('');
     setIsLoading(true);
+    setError('');
 
     try {
       const response = await auth.signIn(formData);
-      setSuccess('Signed in successfully!');
+      console.log('Sign in successful:', response);
       
-      // Store user data in localStorage and update app state
-      const userData = response.user;
-      localStorage.setItem('user', JSON.stringify(userData));
-      setUser(userData);
       setIsAuthenticated(true);
-      
-      // Navigate to home page
+      setUser(response.user);
       navigate('/');
     } catch (err) {
       console.error('Sign in error:', err);
-      setError(err.message || 'Invalid email or password. Please try again.');
+      setError(err.message || 'Failed to sign in. Please try again.');
     } finally {
       setIsLoading(false);
     }
@@ -58,57 +53,75 @@ const SignIn = ({ setIsAuthenticated, setUser }) => {
   return (
     <Container maxWidth="sm">
       <Box sx={{ mt: 8, mb: 4 }}>
-        <Paper sx={{ p: 4 }}>
-          <Typography variant="h4" align="center" gutterBottom>
+        <Paper elevation={3} sx={{ p: 4, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Typography component="h1" variant="h5" gutterBottom>
             Sign In
           </Typography>
-          
-          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-          {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
-          <form onSubmit={handleSubmit}>
+          {error && (
+            <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+
+          <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%', mt: 1 }}>
             <TextField
+              margin="normal"
+              required
+              fullWidth
+              id="email"
+              label="Email Address"
               name="email"
-              label="Email"
+              autoComplete="email"
+              autoFocus
               value={formData.email}
               onChange={handleChange}
-              fullWidth
-              required
-              margin="normal"
-              type="email"
-              autoComplete="email"
+              disabled={isLoading}
             />
+
             <TextField
+              margin="normal"
+              required
+              fullWidth
               name="password"
               label="Password"
               type="password"
+              id="password"
+              autoComplete="current-password"
               value={formData.password}
               onChange={handleChange}
-              fullWidth
-              required
-              margin="normal"
-              autoComplete="current-password"
+              disabled={isLoading}
             />
+
             <Button
               type="submit"
-              variant="contained"
               fullWidth
-              sx={{ mt: 3, mb: 2 }}
+              variant="contained"
+              sx={{ mt: 3, mb: 2, py: 1.5 }}
               disabled={isLoading}
             >
-              {isLoading ? 'Signing in...' : 'Sign In'}
+              {isLoading ? (
+                <CircularProgress size={24} color="inherit" />
+              ) : (
+                'Sign In'
+              )}
             </Button>
-            <Typography variant="body2" align="center">
-              Don't have an account?{' '}
-              <Link to="/signup" style={{ textDecoration: 'none' }}>
-                Sign Up
+
+            <Box sx={{ textAlign: 'center' }}>
+              <Link
+                component={RouterLink}
+                to="/signup"
+                variant="body2"
+                sx={{ textDecoration: 'none' }}
+              >
+                Don't have an account? Sign Up
               </Link>
-            </Typography>
-          </form>
+            </Box>
+          </Box>
         </Paper>
       </Box>
     </Container>
   );
-}
+};
 
 export default SignIn; 

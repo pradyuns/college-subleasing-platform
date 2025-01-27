@@ -1,76 +1,106 @@
 const express = require('express');
 const router = express.Router();
-const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
 const { upload } = require('../config/s3');
 
-// Register a new user
+// Middleware to verify JWT token
+const authenticateToken = async (req, res, next) => {
+  try {
+    const token = req.cookies.token;
+    if (!token) {
+      return res.status(401).json({ message: 'Authentication required' });
+    }
+
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    req.user = await User.findById(decoded.userId).select('-password');
+    if (!req.user) {
+      return res.status(404).json({ message: 'User not found' });
+    }
+    next();
+  } catch (error) {
+    return res.status(401).json({ message: 'Invalid token' });
+  }
+};
+
+// Register new user
 router.post('/register', upload.single('profilePicture'), async (req, res) => {
   try {
-    console.log('Register request:', {
+    console.log('Registration request received:', {
       body: req.body,
-      file: req.file,
-      headers: req.headers
+      file: req.file ? { 
+        fieldname: req.file.fieldname,
+        mimetype: req.file.mimetype,
+        size: req.file.size
+      } : null
     });
 
     const { name, email, password } = req.body;
 
-    // Check if user already exists
-    let user = await User.findOne({ email });
-    if (user) {
-      console.log('User already exists:', email);
-      return res.status(400).json({ message: 'User already exists' });
+    if (!name || !email || !password) {
+      console.log('Missing required fields:', { name: !!name, email: !!email, password: !!password });
+      return res.status(400).json({ message: 'Missing required fields' });
     }
 
-    // Create new user with S3 URL if file was uploaded
-    user = new User({
+    // Check if user already exists
+    const existingUser = await User.findOne({ email });
+    if (existingUser) {
+      console.log('User already exists with email:', email);
+      return res.status(400).json({ message: 'User already exists with this email' });
+    }
+
+    // Create new user
+    const user = new User({
       name,
       email,
       password,
       profilePicture: req.file ? req.file.location : null
     });
 
-    // Hash password
-    const salt = await bcrypt.genSalt(10);
-    user.password = await bcrypt.hash(password, salt);
+    console.log('Attempting to save user:', {
+      name: user.name,
+      email: user.email,
+      hasProfilePicture: !!user.profilePicture
+    });
 
     await user.save();
-    console.log('User saved successfully:', user._id);
+    console.log('User saved successfully');
 
-    // Create and return JWT token
+    // Create JWT token
     const token = jwt.sign(
       { userId: user._id },
       process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
 
-    // Set cookie options
-    const cookieOptions = {
+    // Set cookie
+    res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: 24 * 60 * 60 * 1000, // 24 hours
-      domain: process.env.NODE_ENV === 'production' ? '.onrender.com' : 'localhost'
-    };
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    });
 
-    console.log('Setting cookie with options:', cookieOptions);
-    res.cookie('token', token, cookieOptions);
-
-    const responseData = {
+    // Send response
+    res.status(201).json({
       message: 'User registered successfully',
       user: {
-        id: user._id,
+        _id: user._id,
         name: user.name,
         email: user.email,
         profilePicture: user.profilePicture
       }
-    };
-    console.log('Sending response:', responseData);
-    res.status(201).json(responseData);
+    });
   } catch (error) {
-    console.error('Registration error:', error);
-    res.status(500).json({ message: error.message || 'Error registering user' });
+    console.error('Registration error details:', {
+      message: error.message,
+      stack: error.stack,
+      name: error.name,
+      code: error.code
+    });
+    res.status(500).json({ 
+      message: error.message || 'Error registering user'
+    });
   }
 });
 
@@ -78,40 +108,35 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-    console.log('Login attempt for email:', email);
 
-    // Check if user exists
+    // Find user
     const user = await User.findOne({ email });
     if (!user) {
-      console.log('User not found for email:', email);
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    // Validate password
-    const isMatch = await bcrypt.compare(password, user.password);
+    // Check password
+    const isMatch = await user.comparePassword(password);
     if (!isMatch) {
-      console.log('Invalid password for email:', email);
-      return res.status(401).json({ message: 'Invalid credentials' });
+      return res.status(401).json({ message: 'Invalid email or password' });
     }
 
-    console.log('JWT_SECRET available:', !!process.env.JWT_SECRET);
-    
-    // Create and return JWT token
+    // Create token
     const token = jwt.sign(
       { userId: user._id },
       process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
 
-    // Set cookie with more permissive settings for development
+    // Set cookie
     res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
 
-    console.log('Login successful for user:', user._id);
+    // Send response
     res.json({
       message: 'Logged in successfully',
       user: {
@@ -123,72 +148,25 @@ router.post('/login', async (req, res) => {
     });
   } catch (error) {
     console.error('Login error:', error);
-    res.status(500).json({ message: 'An error occurred during sign in. Please try again.' });
+    res.status(500).json({ 
+      message: 'An error occurred during login'
+    });
   }
 });
 
 // Logout user
 router.post('/logout', (req, res) => {
-  res.clearCookie('token');
+  res.clearCookie('token', {
+    httpOnly: true,
+    secure: process.env.NODE_ENV === 'production',
+    sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax'
+  });
   res.json({ message: 'Logged out successfully' });
 });
 
 // Get current user
-router.get('/me', async (req, res) => {
-  try {
-    const token = req.cookies.token;
-    if (!token) {
-      return res.status(401).json({ message: 'Not authenticated' });
-    }
-
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
-    const user = await User.findById(decoded.userId).select('-password');
-    
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
-
-    res.json(user);
-  } catch (error) {
-    console.error('Auth error:', error);
-    res.status(401).json({ message: 'Invalid token' });
-  }
-});
-
-// Create test user (only in development)
-router.post('/create-test-user', async (req, res) => {
-  try {
-    if (process.env.NODE_ENV !== 'development') {
-      return res.status(403).json({ message: 'This route is only available in development' });
-    }
-
-    // Check if test user already exists
-    let user = await User.findOne({ email: 'test@example.com' });
-    if (user) {
-      return res.json({ message: 'Test user already exists', user: { email: user.email } });
-    }
-
-    // Create test user
-    const salt = await bcrypt.genSalt(10);
-    const hashedPassword = await bcrypt.hash('password123', salt);
-
-    user = new User({
-      name: 'Test User',
-      email: 'test@example.com',
-      password: hashedPassword
-    });
-
-    await user.save();
-    console.log('Test user created:', user.email);
-    
-    res.status(201).json({ 
-      message: 'Test user created successfully',
-      user: { email: user.email }
-    });
-  } catch (error) {
-    console.error('Error creating test user:', error);
-    res.status(500).json({ message: 'Error creating test user' });
-  }
+router.get('/me', authenticateToken, (req, res) => {
+  res.json(req.user);
 });
 
 module.exports = router; 

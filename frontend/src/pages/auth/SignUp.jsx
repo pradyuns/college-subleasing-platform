@@ -1,21 +1,23 @@
 import React, { useState } from 'react';
 import {
   Box,
-  Button,
   Container,
-  TextField,
-  Typography,
   Paper,
+  TextField,
+  Button,
+  Typography,
   Alert,
-  Grid,
+  Link,
+  CircularProgress,
   Avatar,
   IconButton
 } from '@mui/material';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import AddAPhotoIcon from '@mui/icons-material/AddAPhoto';
 import { auth } from '../../services/api';
 
 const SignUp = () => {
+  const navigate = useNavigate();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -23,18 +25,18 @@ const SignUp = () => {
     confirmPassword: '',
     profilePicture: null
   });
-
+  
+  const [previewUrl, setPreviewUrl] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [previewUrl, setPreviewUrl] = useState('');
-
-  const navigate = useNavigate();
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({
       ...formData,
       [e.target.name]: e.target.value
     });
+    setError('');
   };
 
   const handleImageChange = (e) => {
@@ -44,30 +46,55 @@ const SignUp = () => {
         setError('Image size should be less than 5MB');
         return;
       }
-      
+
+      setFormData({
+        ...formData,
+        profilePicture: file
+      });
+
+      // Create preview URL
       const reader = new FileReader();
       reader.onloadend = () => {
         setPreviewUrl(reader.result);
-        setFormData(prev => ({
-          ...prev,
-          profilePicture: file
-        }));
       };
       reader.readAsDataURL(file);
     }
   };
 
+  const validateForm = () => {
+    if (!formData.name.trim()) {
+      setError('Name is required');
+      return false;
+    }
+    if (!formData.email.trim()) {
+      setError('Email is required');
+      return false;
+    }
+    if (!formData.password) {
+      setError('Password is required');
+      return false;
+    }
+    if (formData.password.length < 6) {
+      setError('Password must be at least 6 characters');
+      return false;
+    }
+    if (formData.password !== formData.confirmPassword) {
+      setError('Passwords do not match');
+      return false;
+    }
+    return true;
+  };
+
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validateForm()) return;
+
+    setIsLoading(true);
     setError('');
     setSuccess('');
 
-    if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      return;
-    }
-
     try {
+      // Create FormData object
       const data = new FormData();
       data.append('name', formData.name);
       data.append('email', formData.email);
@@ -76,29 +103,42 @@ const SignUp = () => {
         data.append('profilePicture', formData.profilePicture);
       }
 
-      const response = await auth.signUp(data);
+      await auth.signUp(data);
       setSuccess('Account created successfully! Redirecting to sign in...');
       
+      // Redirect to sign in page after 2 seconds
       setTimeout(() => {
         navigate('/signin');
       }, 2000);
     } catch (err) {
-      setError(err.message || 'An error occurred while signing up');
+      console.error('Sign up error:', err);
+      setError(err.message || 'Failed to create account. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   return (
     <Container maxWidth="sm">
       <Box sx={{ mt: 8, mb: 4 }}>
-        <Paper sx={{ p: 4 }}>
-          <Typography variant="h4" align="center" gutterBottom>
-            Sign Up
+        <Paper elevation={3} sx={{ p: 4, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Typography component="h1" variant="h5" gutterBottom>
+            Create Account
           </Typography>
-          
-          {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-          {success && <Alert severity="success" sx={{ mb: 2 }}>{success}</Alert>}
 
-          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 3 }}>
+          {error && (
+            <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+
+          {success && (
+            <Alert severity="success" sx={{ width: '100%', mb: 2 }}>
+              {success}
+            </Alert>
+          )}
+
+          <Box sx={{ mb: 3 }}>
             <input
               accept="image/*"
               style={{ display: 'none' }}
@@ -113,79 +153,94 @@ const SignUp = () => {
                   sx={{
                     width: 100,
                     height: 100,
-                    bgcolor: 'primary.main',
-                    cursor: 'pointer'
+                    cursor: 'pointer',
+                    '&:hover': {
+                      opacity: 0.8
+                    }
                   }}
                 >
-                  {previewUrl ? null : <AddAPhotoIcon sx={{ fontSize: 40 }} />}
+                  {!previewUrl && <AddAPhotoIcon sx={{ fontSize: 40 }} />}
                 </Avatar>
               </IconButton>
             </label>
           </Box>
 
-          <form onSubmit={handleSubmit}>
-            <Grid container spacing={2}>
-              <Grid item xs={12}>
-                <TextField
-                  name="name"
-                  label="Full Name"
-                  value={formData.name}
-                  onChange={handleChange}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  name="email"
-                  label="Email"
-                  value={formData.email}
-                  onChange={handleChange}
-                  fullWidth
-                  required
-                  type="email"
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  name="password"
-                  label="Password"
-                  type="password"
-                  value={formData.password}
-                  onChange={handleChange}
-                  fullWidth
-                  required
-                />
-              </Grid>
-              <Grid item xs={12}>
-                <TextField
-                  name="confirmPassword"
-                  label="Confirm Password"
-                  type="password"
-                  value={formData.confirmPassword}
-                  onChange={handleChange}
-                  fullWidth
-                  required
-                />
-              </Grid>
-            </Grid>
+          <Box component="form" onSubmit={handleSubmit} sx={{ width: '100%' }}>
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              name="name"
+              label="Full Name"
+              autoComplete="name"
+              autoFocus
+              value={formData.name}
+              onChange={handleChange}
+              disabled={isLoading}
+            />
+
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              name="email"
+              label="Email Address"
+              type="email"
+              autoComplete="email"
+              value={formData.email}
+              onChange={handleChange}
+              disabled={isLoading}
+            />
+
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              name="password"
+              label="Password"
+              type="password"
+              value={formData.password}
+              onChange={handleChange}
+              disabled={isLoading}
+            />
+
+            <TextField
+              margin="normal"
+              required
+              fullWidth
+              name="confirmPassword"
+              label="Confirm Password"
+              type="password"
+              value={formData.confirmPassword}
+              onChange={handleChange}
+              disabled={isLoading}
+            />
 
             <Button
               type="submit"
-              variant="contained"
               fullWidth
-              sx={{ mt: 3, mb: 2 }}
+              variant="contained"
+              sx={{ mt: 3, mb: 2, py: 1.5 }}
+              disabled={isLoading}
             >
-              Sign Up
+              {isLoading ? (
+                <CircularProgress size={24} color="inherit" />
+              ) : (
+                'Sign Up'
+              )}
             </Button>
 
-            <Typography variant="body2" align="center" sx={{ mt: 2 }}>
-              Already have an account?{' '}
-              <Link to="/signin" style={{ textDecoration: 'none' }}>
-                Sign In
+            <Box sx={{ textAlign: 'center' }}>
+              <Link
+                component={RouterLink}
+                to="/signin"
+                variant="body2"
+                sx={{ textDecoration: 'none' }}
+              >
+                Already have an account? Sign In
               </Link>
-            </Typography>
-          </form>
+            </Box>
+          </Box>
         </Paper>
       </Box>
     </Container>

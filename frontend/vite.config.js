@@ -4,25 +4,34 @@ import react from '@vitejs/plugin-react'
 export default defineConfig({
   plugins: [react()],
   server: {
-    port: 5173,
+    port: 3000,
+    strictPort: true,
     proxy: {
       '/api': {
-        target: process.env.VITE_API_URL || 'http://localhost:3000',
+        target: 'http://localhost:3000',
         changeOrigin: true,
         secure: false,
-        ws: true,
-        rewrite: (path) => path.replace(/^\/api/, '')
       }
     },
+    hmr: {
+      overlay: true
+    },
+    watch: {
+      usePolling: false // Disable polling for better performance
+    },
+    open: false // Don't open browser automatically
+  },
+  optimizeDeps: {
+    include: ['react', 'react-dom', '@mui/material'], // Pre-bundle common dependencies
   },
   build: {
-    outDir: 'dist',
-    sourcemap: true,
+    target: 'esnext',
+    minify: 'esbuild'
   },
   preview: {
-    port: process.env.PORT || 5173,
+    port: 3000,
   },
   define: {
-    'import.meta.env.VITE_API_URL': JSON.stringify(process.env.VITE_API_URL || 'https://your-backend-url.onrender.com')
+    'import.meta.env.VITE_API_URL': JSON.stringify('http://localhost:3000')
   }
 }) 

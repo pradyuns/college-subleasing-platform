@@ -1,37 +1,28 @@
 import axios from 'axios';
 
-// In production, use the full URL from environment variable
-// In development, use the proxy setup
-const baseURL = process.env.NODE_ENV === 'production'
-  ? import.meta.env.VITE_API_URL
-  : '';
-
-console.log('API Base URL:', baseURL);
-console.log('Environment:', process.env.NODE_ENV);
+const baseURL = import.meta.env.VITE_API_URL || '/api';
 
 const api = axios.create({
   baseURL,
   headers: {
     'Content-Type': 'application/json',
   },
-  withCredentials: true,
-  xsrfCookieName: 'XSRF-TOKEN',
-  xsrfHeaderName: 'X-XSRF-TOKEN'
+  withCredentials: true
 });
 
 // Add request interceptor for debugging
 api.interceptors.request.use(
   config => {
-    console.log('Making request:', {
+    console.log('API Request:', {
       url: config.url,
       method: config.method,
-      headers: config.headers,
-      data: config.data
+      baseURL: config.baseURL,
+      headers: config.headers
     });
     return config;
   },
   error => {
-    console.error('Request error:', error);
+    console.error('Request Error:', error);
     return Promise.reject(error);
   }
 );
@@ -58,7 +49,7 @@ export const auth = {
   signIn: async (credentials) => {
     try {
       console.log('Attempting sign in for email:', credentials.email);
-      const response = await api.post('/api/auth/login', credentials);
+      const response = await api.post('/auth/login', credentials);
       console.log('Sign in response:', response.data);
       
       if (!response.data || !response.data.user) {
@@ -98,31 +89,18 @@ export const auth = {
           { 'Content-Type': 'application/json' }
       };
 
-      const response = await api.post('/api/auth/register', userData, config);
-      console.log('Sign up response:', response.data);
-      
+      const response = await api.post('/auth/register', userData, config);
       if (response.data.user) {
         const user = {
           ...response.data.user,
-          _id: response.data.user.id || response.data.user._id // Handle both id and _id
+          _id: response.data.user._id.toString()
         };
         localStorage.setItem('user', JSON.stringify(user));
       }
       return response.data;
     } catch (error) {
       console.error('Sign up error:', error.response?.data || error);
-      
-      // If we have a user in the response, the signup was successful despite any other errors
-      if (error.response?.data?.user) {
-        const user = {
-          ...error.response.data.user,
-          _id: error.response.data.user.id || error.response.data.user._id
-        };
-        localStorage.setItem('user', JSON.stringify(user));
-        return error.response.data;
-      }
-      
-      // Handle specific error cases
+      // Check for specific error messages from the backend
       if (error.response?.data?.message === 'User already exists') {
         throw { message: 'This email is already registered. Please try signing in instead.' };
       }
@@ -132,7 +110,7 @@ export const auth = {
 
   signOut: async () => {
     try {
-      await api.post('/api/auth/logout');
+      await api.post('/auth/logout');
       localStorage.removeItem('user');
     } catch (error) {
       console.error('Error during sign out:', error);
@@ -150,7 +128,7 @@ export const listings = {
     try {
       console.log('Fetching listings for college:', college);
       const encodedCollege = encodeURIComponent(college);
-      const response = await api.get(`/api/listings/college/${encodedCollege}`);
+      const response = await api.get(`/listings/college/${encodedCollege}`);
       console.log('Listings response:', response.data);
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
@@ -162,26 +140,9 @@ export const listings = {
     }
   },
   
-  createListing: async (listingData) => {
-    try {
-      console.log('Creating listing with data:', listingData);
-      const config = {
-        headers: listingData instanceof FormData ? 
-          { 'Content-Type': 'multipart/form-data' } : 
-          { 'Content-Type': 'application/json' }
-      };
-      const response = await api.post('/api/listings', listingData, config);
-      console.log('Create listing response:', response.data);
-      return response.data;
-    } catch (error) {
-      console.error('Error creating listing:', error);
-      throw new Error(error.response?.data?.message || 'Failed to create listing');
-    }
-  },
-  
   getMyListings: async () => {
     try {
-      const response = await api.get('/api/listings/my-listings');
+      const response = await api.get('/listings/my-listings');
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
       console.error('Error fetching my listings:', error);
@@ -191,7 +152,7 @@ export const listings = {
   
   delete: async (listingId) => {
     try {
-      const response = await api.delete(`/api/listings/${listingId}`);
+      const response = await api.delete(`/listings/${listingId}`);
       return response.data;
     } catch (error) {
       console.error('Error deleting listing:', error);

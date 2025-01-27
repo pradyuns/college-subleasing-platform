@@ -5,7 +5,7 @@ const multerS3 = require('multer-s3');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 
-// Initialize S3 Client
+// Initialize S3 client
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
   credentials: {
@@ -29,7 +29,7 @@ const localStorage = multer.diskStorage({
 const storage = process.env.NODE_ENV === 'production' 
   ? multerS3({
       s3: s3Client,
-      bucket: process.env.AWS_BUCKET_NAME,
+      bucket: process.env.AWS_BUCKET_NAME || 'sublease-image',
       metadata: function (req, file, cb) {
         cb(null, { fieldName: file.fieldname });
       },

@@ -37,6 +37,7 @@ function SignUp() {
   });
 
   const [isLoading, setIsLoading] = useState(false);
+  const [success, setSuccess] = useState('');
   const navigate = useNavigate();
 
   const validateForm = () => {
@@ -76,14 +77,47 @@ function SignUp() {
     e.preventDefault();
     if (validateForm()) {
       setIsLoading(true);
+      setSuccess('');
+      setErrors(prev => ({ ...prev, general: '' }));
+      
       try {
-        await auth.signUp(formData);
-        navigate('/'); // Redirect to home page after successful signup
+        // Create FormData object for the request
+        const data = new FormData();
+        data.append('name', `${formData.firstName} ${formData.lastName}`);
+        data.append('email', formData.email);
+        data.append('password', formData.password);
+        
+        await auth.signUp(data);
+        setSuccess('Account created successfully! Redirecting to sign in...');
+        
+        // Wait 2 seconds before redirecting to give user time to see success message
+        setTimeout(() => {
+          navigate('/signin');
+        }, 2000);
       } catch (error) {
-        setErrors(prev => ({
-          ...prev,
-          general: error.message || 'An error occurred during sign up'
-        }));
+        console.error('Sign up error:', error);
+        // If the error indicates the user already exists, show a link to sign in
+        if (error.message?.includes('already registered')) {
+          setErrors(prev => ({
+            ...prev,
+            general: (
+              <span>
+                {error.message}{' '}
+                <Link 
+                  to="/signin" 
+                  style={{ color: 'inherit', textDecoration: 'underline' }}
+                >
+                  Sign in here
+                </Link>
+              </span>
+            )
+          }));
+        } else {
+          setErrors(prev => ({
+            ...prev,
+            general: error.message || 'An error occurred during sign up'
+          }));
+        }
       } finally {
         setIsLoading(false);
       }
@@ -101,6 +135,12 @@ function SignUp() {
           {errors.general && (
             <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
               {errors.general}
+            </Alert>
+          )}
+          
+          {success && (
+            <Alert severity="success" sx={{ width: '100%', mb: 2 }}>
+              {success}
             </Alert>
           )}
 

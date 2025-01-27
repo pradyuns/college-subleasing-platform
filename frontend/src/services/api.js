@@ -63,7 +63,14 @@ export const auth = {
 
   signUp: async (userData) => {
     try {
-      const response = await api.post('/auth/register', userData);
+      // Set the correct content type header based on the data type
+      const config = {
+        headers: userData instanceof FormData ? 
+          { 'Content-Type': 'multipart/form-data' } : 
+          { 'Content-Type': 'application/json' }
+      };
+
+      const response = await api.post('/auth/register', userData, config);
       if (response.data.user) {
         const user = {
           ...response.data.user,
@@ -73,6 +80,11 @@ export const auth = {
       }
       return response.data;
     } catch (error) {
+      console.error('Sign up error:', error.response?.data || error);
+      // Check for specific error messages from the backend
+      if (error.response?.data?.message === 'User already exists') {
+        throw { message: 'This email is already registered. Please try signing in instead.' };
+      }
       throw error.response?.data || { message: 'An error occurred during sign up' };
     }
   },

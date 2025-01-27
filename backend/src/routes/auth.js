@@ -2,33 +2,8 @@ const express = require('express');
 const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const multer = require('multer');
-const path = require('path');
 const User = require('../models/User');
-
-// Configure multer for file upload
-const storage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../../uploads'));
-  },
-  filename: function (req, file, cb) {
-    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
-  }
-});
-
-const upload = multer({
-  storage: storage,
-  limits: {
-    fileSize: 5 * 1024 * 1024 // 5MB limit
-  },
-  fileFilter: function (req, file, cb) {
-    if (!file.originalname.match(/\.(jpg|jpeg|png)$/)) {
-      return cb(new Error('Only image files are allowed!'), false);
-    }
-    cb(null, true);
-  }
-});
+const { upload } = require('../config/s3');
 
 // Register a new user
 router.post('/register', upload.single('profilePicture'), async (req, res) => {
@@ -41,12 +16,12 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
       return res.status(400).json({ message: 'User already exists' });
     }
 
-    // Create new user
+    // Create new user with S3 URL if file was uploaded
     user = new User({
       name,
       email,
       password,
-      profilePicture: req.file ? `/uploads/${req.file.filename}` : null
+      profilePicture: req.file ? req.file.location : null
     });
 
     // Hash password

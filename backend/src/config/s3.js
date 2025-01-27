@@ -3,7 +3,9 @@ const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const multer = require('multer');
 const multerS3 = require('multer-s3');
 const { v4: uuidv4 } = require('uuid');
+const path = require('path');
 
+// Initialize S3 Client
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
   credentials: {
@@ -12,20 +14,36 @@ const s3Client = new S3Client({
   },
 });
 
-// Configure multer with S3 storage
+// Local storage configuration for development
+const localStorage = multer.diskStorage({
+  destination: function (req, file, cb) {
+    cb(null, path.join(__dirname, '../../uploads'));
+  },
+  filename: function (req, file, cb) {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    cb(null, uniqueSuffix + path.extname(file.originalname));
+  }
+});
+
+// Configure multer based on environment
+const storage = process.env.NODE_ENV === 'production' 
+  ? multerS3({
+      s3: s3Client,
+      bucket: process.env.AWS_BUCKET_NAME,
+      metadata: function (req, file, cb) {
+        cb(null, { fieldName: file.fieldname });
+      },
+      key: function (req, file, cb) {
+        const fileExtension = file.originalname.split('.').pop();
+        const key = `${uuidv4()}.${fileExtension}`;
+        cb(null, key);
+      }
+    })
+  : localStorage;
+
+// Configure multer with appropriate storage
 const upload = multer({
-  storage: multerS3({
-    s3: s3Client,
-    bucket: process.env.AWS_BUCKET_NAME,
-    metadata: function (req, file, cb) {
-      cb(null, { fieldName: file.fieldname });
-    },
-    key: function (req, file, cb) {
-      const fileExtension = file.originalname.split('.').pop();
-      const key = `${uuidv4()}.${fileExtension}`;
-      cb(null, key);
-    }
-  }),
+  storage: storage,
   limits: {
     fileSize: 5 * 1024 * 1024, // 5MB file size limit
     files: 8 // Maximum 8 files

@@ -4,6 +4,16 @@ const cors = require('cors');
 const path = require('path');
 const cookieParser = require('cookie-parser');
 require('dotenv').config();
+
+console.log('Environment Variables:', {
+  nodeEnv: process.env.NODE_ENV,
+  port: process.env.PORT,
+  awsRegion: process.env.AWS_REGION,
+  awsBucket: process.env.AWS_BUCKET_NAME,
+  hasAwsKey: !!process.env.AWS_ACCESS_KEY_ID,
+  hasAwsSecret: !!process.env.AWS_SECRET_ACCESS_KEY,
+});
+
 const OpenAI = require('openai');
 
 const app = express();

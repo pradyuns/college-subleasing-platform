@@ -16,6 +16,16 @@ services:
         sync: false
       - key: PORT
         value: 10000
+      - key: AWS_ACCESS_KEY_ID
+        sync: false
+      - key: AWS_SECRET_ACCESS_KEY
+        sync: false
+      - key: AWS_REGION
+        value: us-east-1
+      - key: AWS_BUCKET_NAME
+        sync: false
+      - key: FRONTEND_URL
+        value: https://college-housing-frontend.onrender.com
 
   # Frontend static site
   - type: web
@@ -27,4 +37,4 @@ services:
       - key: VITE_API_URL
         value: https://college-housing-backend.onrender.com
       - key: PORT
-        value: 10001 
+        value: 10001

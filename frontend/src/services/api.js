@@ -12,7 +12,16 @@ const api = axios.create({
 api.interceptors.response.use(
   response => response,
   error => {
-    console.error('API Error:', error.response || error);
+    console.error('API Error:', {
+      status: error.response?.status,
+      statusText: error.response?.statusText,
+      data: error.response?.data,
+      config: {
+        url: error.config?.url,
+        method: error.config?.method,
+        headers: error.config?.headers
+      }
+    });
     return Promise.reject(error);
   }
 );
@@ -20,10 +29,15 @@ api.interceptors.response.use(
 export const auth = {
   signIn: async (credentials) => {
     try {
+      console.log('Attempting sign in for email:', credentials.email);
       const response = await api.post('/auth/login', credentials);
+      console.log('Sign in response:', response.data);
+      
       if (!response.data || !response.data.user) {
+        console.error('Invalid response structure:', response.data);
         throw new Error('Invalid response from server');
       }
+      
       const user = {
         ...response.data.user,
         _id: response.data.user._id.toString()
@@ -31,7 +45,12 @@ export const auth = {
       localStorage.setItem('user', JSON.stringify(user));
       return response.data;
     } catch (error) {
-      console.error('Sign in error:', error);
+      console.error('Sign in error details:', {
+        status: error.response?.status,
+        message: error.response?.data?.message,
+        error: error.message
+      });
+      
       if (error.response?.status === 401) {
         throw { message: 'Invalid email or password' };
       } else if (error.response?.data?.message) {

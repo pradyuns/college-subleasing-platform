@@ -58,14 +58,14 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
     // Create and return JWT token
     const token = jwt.sign(
       { userId: user._id },
-      'your_jwt_secret', // Replace with your actual secret from env
+      process.env.JWT_SECRET,
       { expiresIn: '24h' }
     );
 
     res.cookie('token', token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'strict',
+      sameSite: 'lax',
       maxAge: 24 * 60 * 60 * 1000 // 24 hours
     });
 
@@ -93,17 +93,19 @@ router.post('/login', async (req, res) => {
     // Check if user exists
     const user = await User.findOne({ email });
     if (!user) {
-      console.log('User not found');
+      console.log('User not found for email:', email);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
     // Validate password
     const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
-      console.log('Invalid password');
+      console.log('Invalid password for email:', email);
       return res.status(401).json({ message: 'Invalid credentials' });
     }
 
+    console.log('JWT_SECRET available:', !!process.env.JWT_SECRET);
+    
     // Create and return JWT token
     const token = jwt.sign(
       { userId: user._id },
@@ -149,7 +151,7 @@ router.get('/me', async (req, res) => {
       return res.status(401).json({ message: 'Not authenticated' });
     }
 
-    const decoded = jwt.verify(token, 'your_jwt_secret');
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
     const user = await User.findById(decoded.userId).select('-password');
     
     if (!user) {
@@ -160,6 +162,42 @@ router.get('/me', async (req, res) => {
   } catch (error) {
     console.error('Auth error:', error);
     res.status(401).json({ message: 'Invalid token' });
+  }
+});
+
+// Create test user (only in development)
+router.post('/create-test-user', async (req, res) => {
+  try {
+    if (process.env.NODE_ENV !== 'development') {
+      return res.status(403).json({ message: 'This route is only available in development' });
+    }
+
+    // Check if test user already exists
+    let user = await User.findOne({ email: 'test@example.com' });
+    if (user) {
+      return res.json({ message: 'Test user already exists', user: { email: user.email } });
+    }
+
+    // Create test user
+    const salt = await bcrypt.genSalt(10);
+    const hashedPassword = await bcrypt.hash('password123', salt);
+
+    user = new User({
+      name: 'Test User',
+      email: 'test@example.com',
+      password: hashedPassword
+    });
+
+    await user.save();
+    console.log('Test user created:', user.email);
+    
+    res.status(201).json({ 
+      message: 'Test user created successfully',
+      user: { email: user.email }
+    });
+  } catch (error) {
+    console.error('Error creating test user:', error);
+    res.status(500).json({ message: 'Error creating test user' });
   }
 });
 

@@ -8,11 +8,18 @@ const { upload } = require('../config/s3');
 // Register a new user
 router.post('/register', upload.single('profilePicture'), async (req, res) => {
   try {
+    console.log('Register request:', {
+      body: req.body,
+      file: req.file,
+      headers: req.headers
+    });
+
     const { name, email, password } = req.body;
 
     // Check if user already exists
     let user = await User.findOne({ email });
     if (user) {
+      console.log('User already exists:', email);
       return res.status(400).json({ message: 'User already exists' });
     }
 
@@ -29,6 +36,7 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
     user.password = await bcrypt.hash(password, salt);
 
     await user.save();
+    console.log('User saved successfully:', user._id);
 
     // Create and return JWT token
     const token = jwt.sign(
@@ -37,14 +45,19 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
       { expiresIn: '24h' }
     );
 
-    res.cookie('token', token, {
+    // Set cookie options
+    const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
-      sameSite: 'lax',
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
-    });
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      domain: process.env.NODE_ENV === 'production' ? '.onrender.com' : 'localhost'
+    };
 
-    res.status(201).json({
+    console.log('Setting cookie with options:', cookieOptions);
+    res.cookie('token', token, cookieOptions);
+
+    const responseData = {
       message: 'User registered successfully',
       user: {
         id: user._id,
@@ -52,7 +65,9 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
         email: user.email,
         profilePicture: user.profilePicture
       }
-    });
+    };
+    console.log('Sending response:', responseData);
+    res.status(201).json(responseData);
   } catch (error) {
     console.error('Registration error:', error);
     res.status(500).json({ message: error.message || 'Error registering user' });

@@ -71,17 +71,30 @@ export const auth = {
       };
 
       const response = await api.post('/auth/register', userData, config);
+      console.log('Sign up response:', response.data);
+      
       if (response.data.user) {
         const user = {
           ...response.data.user,
-          _id: response.data.user._id.toString()
+          _id: response.data.user.id || response.data.user._id // Handle both id and _id
         };
         localStorage.setItem('user', JSON.stringify(user));
       }
       return response.data;
     } catch (error) {
       console.error('Sign up error:', error.response?.data || error);
-      // Check for specific error messages from the backend
+      
+      // If we have a user in the response, the signup was successful despite any other errors
+      if (error.response?.data?.user) {
+        const user = {
+          ...error.response.data.user,
+          _id: error.response.data.user.id || error.response.data.user._id
+        };
+        localStorage.setItem('user', JSON.stringify(user));
+        return error.response.data;
+      }
+      
+      // Handle specific error cases
       if (error.response?.data?.message === 'User already exists') {
         throw { message: 'This email is already registered. Please try signing in instead.' };
       }

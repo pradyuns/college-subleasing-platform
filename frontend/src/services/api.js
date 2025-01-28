@@ -1,7 +1,8 @@
 import axios from 'axios';
 
 // Get the base URL from environment variable, fallback to local development URL
-const baseURL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+const baseURL = import.meta.env.VITE_API_URL;
+console.log('Using API base URL:', baseURL);
 
 const api = axios.create({
   baseURL,
@@ -22,7 +23,8 @@ api.interceptors.request.use(
       url: config.url,
       method: config.method,
       baseURL: config.baseURL,
-      headers: config.headers
+      headers: config.headers,
+      data: config.data instanceof FormData ? 'FormData' : config.data
     });
     return config;
   },
@@ -34,7 +36,14 @@ api.interceptors.request.use(
 
 // Add response interceptor for error handling
 api.interceptors.response.use(
-  response => response,
+  response => {
+    console.log('API Response:', {
+      status: response.status,
+      data: response.data,
+      headers: response.headers
+    });
+    return response;
+  },
   error => {
     console.error('API Error:', {
       status: error.response?.status,
@@ -54,7 +63,7 @@ export const auth = {
   signIn: async (credentials) => {
     try {
       console.log('Attempting sign in for email:', credentials.email);
-      const response = await api.post('/api/auth/login', credentials);
+      const response = await api.post('/auth/login', credentials);
       console.log('Sign in response:', response.data);
       
       if (!response.data || !response.data.user) {
@@ -87,14 +96,10 @@ export const auth = {
 
   signUp: async (userData) => {
     try {
-      // Set the correct content type header based on the data type
-      const config = {
-        headers: userData instanceof FormData ? 
-          { 'Content-Type': 'multipart/form-data' } : 
-          { 'Content-Type': 'application/json' }
-      };
-
-      const response = await api.post('/api/auth/register', userData, config);
+      console.log('Attempting sign up with data:', userData instanceof FormData ? 'FormData' : userData);
+      const response = await api.post('/auth/register', userData);
+      console.log('Sign up response:', response.data);
+      
       if (response.data.user) {
         const user = {
           ...response.data.user,

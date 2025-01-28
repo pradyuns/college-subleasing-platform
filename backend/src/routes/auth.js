@@ -74,15 +74,19 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
     );
 
     // Set cookie
-    res.cookie('token', token, {
+    const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
-    });
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      path: '/'
+    };
+
+    console.log('Setting cookie with options:', cookieOptions);
+    res.cookie('token', token, cookieOptions);
 
     // Send response
-    res.status(201).json({
+    const responseData = {
       message: 'User registered successfully',
       user: {
         _id: user._id,
@@ -90,7 +94,9 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
         email: user.email,
         profilePicture: user.profilePicture
       }
-    });
+    };
+    console.log('Sending registration response:', responseData);
+    res.status(201).json(responseData);
   } catch (error) {
     console.error('Registration error details:', {
       message: error.message,
@@ -107,19 +113,24 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
 // Login user
 router.post('/login', async (req, res) => {
   try {
+    console.log('Login attempt:', { email: req.body.email });
     const { email, password } = req.body;
 
     // Find user
     const user = await User.findOne({ email });
     if (!user) {
+      console.log('User not found:', email);
       return res.status(401).json({ message: 'Invalid email or password' });
     }
 
     // Check password
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
+      console.log('Invalid password for user:', email);
       return res.status(401).json({ message: 'Invalid email or password' });
     }
+
+    console.log('User authenticated successfully:', user._id);
 
     // Create token
     const token = jwt.sign(
@@ -129,15 +140,19 @@ router.post('/login', async (req, res) => {
     );
 
     // Set cookie
-    res.cookie('token', token, {
+    const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
       sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
-      maxAge: 24 * 60 * 60 * 1000 // 24 hours
-    });
+      maxAge: 24 * 60 * 60 * 1000, // 24 hours
+      path: '/'
+    };
+
+    console.log('Setting login cookie with options:', cookieOptions);
+    res.cookie('token', token, cookieOptions);
 
     // Send response
-    res.json({
+    const responseData = {
       message: 'Logged in successfully',
       user: {
         _id: user._id,
@@ -145,7 +160,9 @@ router.post('/login', async (req, res) => {
         email: user.email,
         profilePicture: user.profilePicture
       }
-    });
+    };
+    console.log('Sending login response:', responseData);
+    res.json(responseData);
   } catch (error) {
     console.error('Login error:', error);
     res.status(500).json({ 

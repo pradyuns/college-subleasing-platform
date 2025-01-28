@@ -72,7 +72,7 @@ export const auth = {
   signIn: async (credentials) => {
     try {
       console.log('Attempting sign in for email:', credentials.email);
-      const response = await api.post('/auth/login', credentials);
+      const response = await api.post('/api/auth/login', credentials);
       console.log('Sign in response:', response.data);
       
       if (!response.data || !response.data.user) {
@@ -106,7 +106,7 @@ export const auth = {
   signUp: async (userData) => {
     try {
       console.log('Attempting sign up with data:', userData instanceof FormData ? 'FormData' : userData);
-      const response = await api.post('/auth/register', userData);
+      const response = await api.post('/api/auth/register', userData);
       console.log('Sign up response:', response.data);
       
       if (response.data.user) {
@@ -128,7 +128,7 @@ export const auth = {
 
   signOut: async () => {
     try {
-      await api.post('/auth/logout');
+      await api.post('/api/auth/logout');
       localStorage.removeItem('user');
     } catch (error) {
       console.error('Error during sign out:', error);
@@ -146,7 +146,7 @@ export const listings = {
     try {
       console.log('Fetching listings for college:', college);
       const encodedCollege = encodeURIComponent(college);
-      const response = await api.get(`/listings/college/${encodedCollege}`);
+      const response = await api.get(`/api/listings/college/${encodedCollege}`);
       console.log('Listings response:', response.data);
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
@@ -160,7 +160,7 @@ export const listings = {
   
   getMyListings: async () => {
     try {
-      const response = await api.get('/listings/my-listings');
+      const response = await api.get('/api/listings/my-listings');
       return Array.isArray(response.data) ? response.data : [];
     } catch (error) {
       console.error('Error fetching my listings:', error);
@@ -170,7 +170,7 @@ export const listings = {
   
   delete: async (listingId) => {
     try {
-      const response = await api.delete(`/listings/${listingId}`);
+      const response = await api.delete(`/api/listings/${listingId}`);
       return response.data;
     } catch (error) {
       console.error('Error deleting listing:', error);

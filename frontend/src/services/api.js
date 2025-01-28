@@ -1,8 +1,13 @@
 import axios from 'axios';
 
-// Get the base URL from environment variable, fallback to local development URL
+// Get the base URL from environment variable
 const baseURL = import.meta.env.VITE_API_URL;
-console.log('Using API base URL:', baseURL);
+console.log('API Configuration:', {
+  baseURL,
+  environment: process.env.NODE_ENV,
+  isDevelopment: process.env.NODE_ENV === 'development',
+  isProduction: process.env.NODE_ENV === 'production'
+});
 
 const api = axios.create({
   baseURL,
@@ -19,13 +24,17 @@ api.interceptors.request.use(
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
     }
-    console.log('API Request:', {
-      url: config.url,
+    
+    // Log full request details
+    console.log('Making API Request:', {
+      fullUrl: `${config.baseURL || ''}${config.url}`,
       method: config.method,
-      baseURL: config.baseURL,
       headers: config.headers,
-      data: config.data instanceof FormData ? 'FormData' : config.data
+      data: config.data instanceof FormData 
+        ? 'FormData: ' + Array.from(config.data.entries()).map(([key]) => key).join(', ')
+        : config.data
     });
+    
     return config;
   },
   error => {

@@ -158,6 +158,18 @@ export const listings = {
     }
   },
   
+  createListing: async (listingData) => {
+    try {
+      console.log('Creating listing with data:', listingData instanceof FormData ? 'FormData' : listingData);
+      const response = await api.post('/api/listings', listingData);
+      console.log('Create listing response:', response.data);
+      return response.data;
+    } catch (error) {
+      console.error('Error creating listing:', error);
+      throw new Error(error.response?.data?.message || 'Failed to create listing');
+    }
+  },
+  
   getMyListings: async () => {
     try {
       const response = await api.get('/api/listings/my-listings');

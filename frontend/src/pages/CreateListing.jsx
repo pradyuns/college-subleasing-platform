@@ -18,7 +18,12 @@ import {
   Divider,
   Autocomplete,
   Snackbar,
+  IconButton,
+  ImageList,
+  ImageListItem,
+  ImageListItemBar,
 } from '@mui/material';
+import DeleteIcon from '@mui/icons-material/Delete';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 import { listings } from '../services/api';
@@ -95,18 +100,25 @@ function CreateListing() {
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
-    if (files.length < 4) {
-      setErrors(prev => ({
-        ...prev,
-        images: 'Please upload at least 4 images'
-      }));
-      return;
-    }
+    const newImages = [...formData.images, ...files];
+    
+    // Update form data with new images
     setFormData(prev => ({
       ...prev,
-      images: files
+      images: newImages
     }));
-    setErrors(prev => ({ ...prev, images: '' }));
+
+    // Clear error if we have enough images
+    if (newImages.length >= 1) {
+      setErrors(prev => ({ ...prev, images: '' }));
+    }
+  };
+
+  const removeImage = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      images: prev.images.filter((_, i) => i !== index)
+    }));
   };
 
   const validateForm = () => {
@@ -127,8 +139,8 @@ function CreateListing() {
     if (!formData.availableTo) newErrors.availableTo = 'Available to date is required';
     if (!formData.email.trim()) newErrors.email = 'Email is required';
     if (!formData.phoneNumber.trim()) newErrors.phoneNumber = 'Phone number is required';
-    if (!formData.images.length || formData.images.length < 4) {
-      newErrors.images = 'Please upload at least 4 images';
+    if (!formData.images.length) {
+      newErrors.images = 'Please upload at least 1 image';
     }
 
     setErrors(newErrors);
@@ -505,7 +517,7 @@ function CreateListing() {
                 component="label"
                 fullWidth
               >
-                Upload Images (Minimum 4)
+                Upload Images (Minimum 1)
                 <input
                   type="file"
                   hidden
@@ -523,6 +535,33 @@ function CreateListing() {
                   Selected {formData.images.length} images
                 </Typography>
               )}
+            </Grid>
+
+            {/* Image Preview */}
+            <Grid item xs={12}>
+              <ImageList sx={{ width: 500, height: 450 }} cols={3} rowHeight={164}>
+                {formData.images.map((image, index) => (
+                  <ImageListItem key={index}>
+                    <img
+                      src={URL.createObjectURL(image)}
+                      alt={`Image ${index + 1}`}
+                      loading="lazy"
+                    />
+                    <ImageListItemBar
+                      title={`Image ${index + 1}`}
+                      actionIcon={
+                        <IconButton
+                          onClick={() => removeImage(index)}
+                          sx={{ color: 'rgba(255, 255, 255, 0.54)' }}
+                          aria-label={`delete image ${index + 1}`}
+                        >
+                          <DeleteIcon />
+                        </IconButton>
+                      }
+                    />
+                  </ImageListItem>
+                ))}
+              </ImageList>
             </Grid>
 
             {/* Submit Button */}

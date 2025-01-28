@@ -51,20 +51,23 @@ const CollegeTownChatbot = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3000/api/chat', {
+      const response = await fetch('/api/chat', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          messages: [...messages, userMessage].map(msg => ({
-            role: msg.role,
-            content: msg.content
-          }))
+          messages: [...messages, userMessage]
         }),
+        credentials: 'include'
       });
 
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`);
+      }
+
       const data = await response.json();
+      console.log('Chat response:', data);
       
       if (data.response) {
         const assistantMessage = {
@@ -76,7 +79,7 @@ const CollegeTownChatbot = () => {
         throw new Error(data.error);
       }
     } catch (error) {
-      console.error('Error:', error);
+      console.error('Chat error:', error);
       setMessages(prev => [...prev, {
         role: 'assistant',
         content: 'Sorry, I encountered an error. Please try again.'

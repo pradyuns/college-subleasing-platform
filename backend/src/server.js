@@ -54,29 +54,14 @@ mongoose.connection.on('reconnected', () => {
 const allowedOrigins = [
   'https://college-housing-frontend.onrender.com',
   'http://localhost:5173',
-  'http://localhost:3000'
+  'http://localhost:3000',
+  'http://localhost:3001'
 ];
 
 console.log('Allowed Origins:', allowedOrigins);
 
 app.use(cors({
-  origin: function(origin, callback) {
-    console.log('Request Origin:', origin);
-    
-    // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) {
-      console.log('No origin, allowing request');
-      return callback(null, true);
-    }
-    
-    if (allowedOrigins.indexOf(origin) === -1) {
-      console.log('Origin not allowed:', origin);
-      return callback(new Error('Not allowed by CORS'));
-    }
-    
-    console.log('Origin allowed:', origin);
-    return callback(null, origin);
-  },
+  origin: allowedOrigins,
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
@@ -86,17 +71,24 @@ app.use(express.json());
 app.use(cookieParser());
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 
+// Initialize OpenAI
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY
+});
+
 // Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/listings', require('./routes/listings'));
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY // Make sure to add this to your .env file
-});
-
+// Chat endpoint
 app.post('/api/chat', async (req, res) => {
   try {
+    console.log('Received chat request:', req.body);
     const { messages } = req.body;
+
+    if (!messages || !Array.isArray(messages)) {
+      return res.status(400).json({ error: 'Invalid messages format' });
+    }
 
     // Ensure we have the system message at the start
     const systemMessage = {
@@ -107,12 +99,16 @@ app.post('/api/chat', async (req, res) => {
     // Combine system message with conversation history
     const fullMessages = [systemMessage, ...messages];
 
+    console.log('Sending to OpenAI:', fullMessages);
+
     const completion = await openai.chat.completions.create({
       model: "gpt-3.5-turbo",
       messages: fullMessages,
       max_tokens: 500,
       temperature: 0.7,
     });
+
+    console.log('OpenAI response:', completion.choices[0]);
 
     res.json({ response: completion.choices[0].message.content });
   } catch (error) {

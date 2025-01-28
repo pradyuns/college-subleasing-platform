@@ -11,6 +11,7 @@ import {
 import ChatIcon from '@mui/icons-material/Chat';
 import CloseIcon from '@mui/icons-material/Close';
 import SendIcon from '@mui/icons-material/Send';
+import { api } from '../services/api';
 
 const WELCOME_MESSAGE = {
   role: 'assistant',
@@ -51,29 +52,21 @@ const CollegeTownChatbot = () => {
     setIsLoading(true);
 
     try {
-      const response = await fetch('http://localhost:3000/api/chat', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          messages: [...messages, userMessage].map(msg => ({
-            role: msg.role,
-            content: msg.content
-          }))
-        }),
+      const response = await api.post('/api/chat', {
+        messages: [...messages, userMessage].map(msg => ({
+          role: msg.role,
+          content: msg.content
+        }))
       });
 
-      const data = await response.json();
-      
-      if (data.response) {
+      if (response.data.response) {
         const assistantMessage = {
           role: 'assistant',
-          content: data.response
+          content: response.data.response
         };
         setMessages(prev => [...prev, assistantMessage]);
-      } else if (data.error) {
-        throw new Error(data.error);
+      } else if (response.data.error) {
+        throw new Error(response.data.error);
       }
     } catch (error) {
       console.error('Error:', error);

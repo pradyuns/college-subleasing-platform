@@ -97,6 +97,16 @@ const openai = new OpenAI({
 app.post('/api/chat', async (req, res) => {
   try {
     const { messages } = req.body;
+    
+    if (!messages || !Array.isArray(messages)) {
+      console.error('Invalid messages format:', messages);
+      return res.status(400).json({ error: 'Invalid messages format' });
+    }
+
+    console.log('Processing chat request:', {
+      messageCount: messages.length,
+      lastMessage: messages[messages.length - 1]
+    });
 
     // Ensure we have the system message at the start
     const systemMessage = {
@@ -114,9 +124,25 @@ app.post('/api/chat', async (req, res) => {
       temperature: 0.7,
     });
 
-    res.json({ response: completion.choices[0].message.content });
+    const response = completion.choices[0].message.content;
+    console.log('Chat response generated:', {
+      messageLength: response.length,
+      preview: response.substring(0, 100)
+    });
+
+    res.json({ response });
   } catch (error) {
-    console.error('OpenAI API error:', error);
+    console.error('OpenAI API error:', {
+      name: error.name,
+      message: error.message,
+      status: error.status,
+      stack: error.stack
+    });
+    
+    if (error.response?.status === 401) {
+      return res.status(500).json({ error: 'OpenAI API key is invalid or missing' });
+    }
+    
     res.status(500).json({ error: 'Failed to get response from AI' });
   }
 });

@@ -33,8 +33,8 @@ export default defineConfig({
   },
   define: {
     'import.meta.env.VITE_API_URL': JSON.stringify(process.env.NODE_ENV === 'production' 
-      ? 'https://college-housing-backend.onrender.com'
-      : 'http://localhost:3000'
+      ? 'https://college-housing-backend.onrender.com/api'
+      : ''
     )
   }
 }) 

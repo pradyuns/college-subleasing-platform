@@ -53,47 +53,51 @@ mongoose.connection.on('reconnected', () => {
 // Middleware
 const allowedOrigins = [
   'https://college-housing-frontend.onrender.com',
+  'https://college-housing.onrender.com',
   'http://localhost:5173',
-  'http://localhost:3000'
-];
+  'http://localhost:3000',
+  'http://localhost:3001'
+].filter(Boolean);
 
 console.log('Allowed Origins:', allowedOrigins);
 
 app.use(cors({
   origin: function(origin, callback) {
-    console.log('Request Origin:', origin);
-    
     // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) {
-      console.log('No origin, allowing request');
-      return callback(null, true);
-    }
+    if (!origin) return callback(null, true);
     
     if (allowedOrigins.indexOf(origin) === -1) {
       console.log('Origin not allowed:', origin);
-      return callback(new Error('Not allowed by CORS'));
+      var msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
     }
-    
-    console.log('Origin allowed:', origin);
-    return callback(null, origin);
+    return callback(null, true);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+  allowedHeaders: ['Content-Type', 'Authorization', 'Cookie', 'X-Requested-With'],
   exposedHeaders: ['set-cookie']
 }));
+
+// Enable pre-flight requests for all routes
+app.options('*', cors());
+
 app.use(express.json());
 app.use(cookieParser());
 app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
+
+// Initialize OpenAI with configuration
+const openai = new OpenAI({
+  apiKey: process.env.OPENAI_API_KEY,
+  timeout: 30000, // 30 second timeout
+  maxRetries: 3
+});
 
 // Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/listings', require('./routes/listings'));
 
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY // Make sure to add this to your .env file
-});
-
+// Chat endpoint
 app.post('/api/chat', async (req, res) => {
   try {
     const { messages } = req.body;

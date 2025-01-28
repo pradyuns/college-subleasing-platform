@@ -176,7 +176,15 @@ function CreateListing() {
       setSnackbarMessage('Listing created successfully!');
       setSnackbarOpen(true);
       setTimeout(() => {
-        navigate('/my-listings');
+        // Smooth scroll to top before navigation
+        window.scrollTo({
+          top: 0,
+          behavior: 'smooth'
+        });
+        // Add a small delay after scrolling before navigation
+        setTimeout(() => {
+          navigate('/');
+        }, 500);
       }, 2000);
     } catch (error) {
       console.error('Error creating listing:', error);

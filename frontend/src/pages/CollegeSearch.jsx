@@ -85,7 +85,7 @@ const CollegeSearch = () => {
               mb: 3
             }}
           >
-            College Apartment Finder
+            College Subleases 
           </Typography>
           <Typography 
             variant="h5" 
@@ -93,7 +93,7 @@ const CollegeSearch = () => {
             color="text.secondary"
             sx={{ mb: 6 }}
           >
-            Whether you're looking for semester-long housing or a weekend getaway near campus
+            Find student subleases for summer stays, semester stays, or short-term stays for campus events, game days, and graduation weekends.
           </Typography>
 
           <Paper 
@@ -129,64 +129,64 @@ const CollegeSearch = () => {
         </Container>
       </Box>
 
-      {/* Why Choose Us Section */}
+      {/* How It Works Section */}
       <Container maxWidth="lg" sx={{ py: 8 }}>
         <Typography 
           variant="h4" 
+          component="h2" 
           align="center"
           sx={{ 
-            fontWeight: 600,
-            mb: 6
+            mb: 6,
+            fontWeight: 600
           }}
         >
-          Why Choose Us?
+          How It Works
         </Typography>
         <Grid container spacing={4}>
           {[
             {
-              title: "Student Housing & Vacation Rentals",
-              description: "Find perfect stays for both long-term student housing and short vacation trips"
+              step: "1. Find Your Campus",
+              description: "Search available rentals near your college - from semester subleases to weekend stays"
             },
             {
-              title: "Flexible Duration",
-              description: "Book for a week, a summer session, or an entire semester"
+              step: "2. Choose Your Stay",
+              description: "Filter by dates and duration - perfect for both long-term students and event visitors"
             },
             {
-              title: "Verified Listings",
-              description: "All properties are verified to ensure safe and reliable housing options"
+              step: "3. Connect & Verify",
+              description: "Chat with student hosts and verify all rental details before booking"
+            },
+            {
+              step: "4. Book with Confidence",
+              description: "Secure your stay with our verified student-to-student rental platform"
             }
-          ].map((feature, index) => (
-            <Grid item xs={12} md={4} key={index}>
-              <Paper 
-                elevation={0}
-                sx={{ 
-                  p: 3,
-                  height: '100%',
-                  textAlign: 'center',
-                  border: '1px solid',
-                  borderColor: 'divider',
-                  transition: 'transform 0.2s',
-                  '&:hover': {
-                    transform: 'translateY(-4px)'
-                  }
-                }}
-              >
+          ].map((step, index) => (
+            <Grid item xs={12} sm={6} md={3} key={index}>
+              <Box sx={{ textAlign: 'center' }}>
                 <Typography 
-                  variant="h6"
+                  variant="h6" 
                   gutterBottom
-                  sx={{ fontWeight: 600 }}
+                  sx={{ 
+                    fontWeight: 600,
+                    color: 'primary.main'
+                  }}
                 >
-                  {feature.title}
+                  {step.step}
                 </Typography>
-                <Typography color="text.secondary">
-                  {feature.description}
+                <Typography 
+                  variant="body1"
+                  color="text.secondary"
+                  sx={{ maxWidth: '200px', mx: 'auto' }}
+                >
+                  {step.description}
                 </Typography>
-              </Paper>
+              </Box>
             </Grid>
           ))}
         </Grid>
       </Container>
 
+      {/* Popular College Towns Section */}
       <Box sx={{ py: 8, backgroundColor: 'grey.50' }}>
         <Container maxWidth="lg">
           <Typography 
@@ -268,67 +268,176 @@ const CollegeSearch = () => {
         </Container>
       </Box>
 
-      {/* How It Works Section */}
+      {/* Why Choose Us Section */}
       <Container maxWidth="lg" sx={{ py: 8 }}>
         <Typography 
           variant="h4" 
-          component="h2" 
           align="center"
           sx={{ 
-            mb: 6,
-            fontWeight: 600
+            fontWeight: 600,
+            mb: 6
           }}
         >
-          How It Works
+          Why Choose Our Platform?
         </Typography>
         <Grid container spacing={4}>
           {[
             {
-              step: "1. Search Location",
-              description: "Find your ideal college town destination"
+              title: "Flexible Stay Options",
+              description: "From semester-long subleases to weekend stays for special events and game days"
             },
             {
-              step: "2. Choose Duration",
-              description: "Select dates for short stays or entire semesters"
+              title: "Student-to-Student Network",
+              description: "Connect directly with student hosts who understand campus life and local events"
             },
             {
-              step: "3. Browse Listings",
-              description: "Compare prices, amenities, and locations"
-            },
-            {
-              step: "4. Book & Enjoy",
-              description: "Secure your stay and enjoy your college town experience"
+              title: "Verified Listings & Safety",
+              description: "All rentals are verified and posted by current students for peace of mind"
             }
-          ].map((step, index) => (
-            <Grid item xs={12} sm={6} md={3} key={index}>
-              <Box sx={{ textAlign: 'center' }}>
+          ].map((feature, index) => (
+            <Grid item xs={12} md={4} key={index}>
+              <Paper 
+                elevation={0}
+                sx={{ 
+                  p: 3,
+                  height: '100%',
+                  textAlign: 'center',
+                  border: '1px solid',
+                  borderColor: 'divider',
+                  transition: 'transform 0.2s',
+                  '&:hover': {
+                    transform: 'translateY(-4px)'
+                  }
+                }}
+              >
                 <Typography 
-                  variant="h6" 
+                  variant="h6"
                   gutterBottom
-                  sx={{ 
-                    fontWeight: 600,
-                    color: 'primary.main'
-                  }}
+                  sx={{ fontWeight: 600 }}
                 >
-                  {step.step}
+                  {feature.title}
                 </Typography>
-                <Typography 
-                  variant="body1"
-                  color="text.secondary"
-                  sx={{ maxWidth: '200px', mx: 'auto' }}
-                >
-                  {step.description}
+                <Typography color="text.secondary">
+                  {feature.description}
                 </Typography>
-              </Box>
+              </Paper>
             </Grid>
           ))}
         </Grid>
       </Container>
 
-      {/* Property Listing CTA */}
+      {/* Chatbot Marketing Section */}
+      <Container maxWidth="lg" sx={{ py: 8 }}>
+        <Box sx={{ textAlign: 'center', mb: 6 }}>
+          <Typography 
+            variant="h4" 
+            component="h2"
+            sx={{ 
+              mb: 2,
+              fontWeight: 600
+            }}
+          >
+            Meet Your College Town Guide
+          </Typography>
+          <Typography 
+            variant="body1" 
+            color="text.secondary"
+            sx={{ mb: 4, maxWidth: '800px', mx: 'auto' }}
+          >
+            Our AI-powered chatbot knows everything about college towns. Get personalized recommendations for activities, restaurants, study spots, and more!
+          </Typography>
+        </Box>
+        <Grid container spacing={4}>
+          <Grid item xs={12} md={6}>
+            <Paper 
+              elevation={0}
+              sx={{ 
+                p: 4,
+                height: '100%',
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: 2,
+                bgcolor: 'primary.main',
+                color: 'white'
+              }}
+            >
+              <Typography variant="h6" gutterBottom sx={{ fontWeight: 600 }}>
+                Try Asking:
+              </Typography>
+              <Box component="ul" sx={{ pl: 2 }}>
+                {[
+                  "What are the best study spots at UC Davis?",
+                  "Where do students hang out in Berkeley?",
+                  "What are the most popular restaurants near UCLA?",
+                  "Tell me about UCSB",
+                  "What are fun weekend activities in Davis?"
+                ].map((question, index) => (
+                  <Typography 
+                    component="li" 
+                    key={index}
+                    sx={{ 
+                      mb: 1,
+                      '&:last-child': { mb: 0 }
+                    }}
+                  >
+                    {question}
+                  </Typography>
+                ))}
+              </Box>
+            </Paper>
+          </Grid>
+          <Grid item xs={12} md={6}>
+            <Paper 
+              elevation={0}
+              sx={{ 
+                p: 4,
+                height: '100%',
+                border: '1px solid',
+                borderColor: 'divider',
+                borderRadius: 2
+              }}
+            >
+              <Typography variant="h6" gutterBottom sx={{ fontWeight: 600, color: 'primary.main' }}>
+                Why Use Our Chatbot?
+              </Typography>
+              <Grid container spacing={2}>
+                {[
+                  {
+                    title: "Campus-Specific Knowledge",
+                    description: "Get insights tailored to your college town"
+                  },
+                  {
+                    title: "Local Recommendations",
+                    description: "Discover hidden gems and popular spots"
+                  },
+                  {
+                    title: "24/7 Availability",
+                    description: "Get instant answers whenever you need them"
+                  },
+                  {
+                    title: "Student-Focused",
+                    description: "Information curated for college life"
+                  }
+                ].map((feature, index) => (
+                  <Grid item xs={12} key={index}>
+                    <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+                      {feature.title}
+                    </Typography>
+                    <Typography color="text.secondary">
+                      {feature.description}
+                    </Typography>
+                  </Grid>
+                ))}
+              </Grid>
+            </Paper>
+          </Grid>
+        </Grid>
+      </Container>
+
+      {/* FAQ Section */}
       <Box sx={{ bgcolor: 'grey.50', py: 8 }}>
-        <Container maxWidth="md">
-          <Box sx={{ textAlign: 'center' }}>
+        <Container maxWidth="lg">
+          <Box sx={{ textAlign: 'center', mb: 6 }}>
             <Typography 
               variant="h4" 
               component="h2"
@@ -337,39 +446,60 @@ const CollegeSearch = () => {
                 fontWeight: 600
               }}
             >
-              Have a Property Near Campus?
+              Frequently Asked Questions
             </Typography>
             <Typography 
               variant="body1" 
               color="text.secondary"
               sx={{ mb: 4 }}
             >
-              List your property for student housing or short-term stays and reach thousands of visitors
+              Get answers about student subleases and event stays
             </Typography>
-            <Button
-              component={Link}
-              to="/create-listing"
-              variant="contained"
-              color="primary"
-              size="large"
-              onClick={() => {
-                window.scrollTo({
-                  top: 0,
-                  behavior: 'smooth'
-                });
-              }}
-              sx={{ 
-                borderRadius: '28px',
-                px: 4,
-                py: 1.5,
-                fontSize: '1.1rem',
-                fontWeight: 600,
-                textTransform: 'none'
-              }}
-            >
-              List Your Property
-            </Button>
           </Box>
+          <Grid container spacing={3}>
+            {[
+              {
+                question: "What types of stays are available?",
+                answer: "We offer both long-term subleases for students and short-term rentals for campus events, game days, graduation weekends, and more."
+              },
+              {
+                question: "How do short-term stays work?",
+                answer: "Browse available rentals during your event dates, connect with student hosts, and book your stay. Perfect for parents visiting, game days, or campus events."
+              },
+              {
+                question: "Are the listings verified?",
+                answer: "Yes, all listings are posted by verified students and undergo our safety checks. We ensure transparent communication between hosts and guests."
+              },
+              {
+                question: "What's included in a listing?",
+                answer: "Listings include rental duration options, pricing (daily/monthly), amenities, distance to campus/stadium, event accessibility, and detailed photos."
+              }
+            ].map((faq, index) => (
+              <Grid item xs={12} md={6} key={index}>
+                <Paper 
+                  elevation={0}
+                  sx={{ 
+                    p: 3,
+                    height: '100%',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    borderRadius: 2
+                  }}
+                >
+                  <Typography 
+                    variant="h6"
+                    gutterBottom
+                    sx={{ fontWeight: 600, color: 'primary.main' }}
+                  >
+                    {faq.question}
+                  </Typography>
+                  <Typography color="text.secondary">
+                    {faq.answer}
+                  </Typography>
+                </Paper>
+              </Grid>
+            ))}
+          </Grid>
         </Container>
       </Box>
     </Box>

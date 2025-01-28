@@ -37,10 +37,10 @@ const listingSchema = new mongoose.Schema({
     type: Number,
     required: true
   },
-  images: [{
-    type: String,
-    required: true
-  }],
+  images: {
+    type: [String],
+    default: []
+  },
   availableFrom: {
     type: Date,
     required: true

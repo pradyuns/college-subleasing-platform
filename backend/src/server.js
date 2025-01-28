@@ -52,25 +52,35 @@ mongoose.connection.on('reconnected', () => {
 
 // Middleware
 const allowedOrigins = [
-  process.env.FRONTEND_URL,
+  'https://college-housing-frontend.onrender.com',
   'http://localhost:5173',
-  'http://localhost:5174'
+  'http://localhost:3000'
 ];
+
+console.log('Allowed Origins:', allowedOrigins);
 
 app.use(cors({
   origin: function(origin, callback) {
+    console.log('Request Origin:', origin);
+    
     // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) return callback(null, true);
+    if (!origin) {
+      console.log('No origin, allowing request');
+      return callback(null, true);
+    }
     
     if (allowedOrigins.indexOf(origin) === -1) {
-      console.log('Blocked by CORS:', origin);
-      return callback(null, false);
+      console.log('Origin not allowed:', origin);
+      return callback(new Error('Not allowed by CORS'));
     }
-    return callback(null, true);
+    
+    console.log('Origin allowed:', origin);
+    return callback(null, origin);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  allowedHeaders: ['Content-Type', 'Authorization', 'Cookie'],
+  exposedHeaders: ['set-cookie']
 }));
 app.use(express.json());
 app.use(cookieParser());

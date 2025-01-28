@@ -32,6 +32,9 @@ export default defineConfig({
     port: 3000,
   },
   define: {
-    'import.meta.env.VITE_API_URL': JSON.stringify('http://localhost:3000')
+    'import.meta.env.VITE_API_URL': JSON.stringify(process.env.NODE_ENV === 'production' 
+      ? 'https://college-housing-backend.onrender.com'
+      : 'http://localhost:3000'
+    )
   }
 }) 

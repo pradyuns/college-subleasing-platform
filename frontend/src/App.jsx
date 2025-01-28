@@ -118,7 +118,7 @@ const AppContent = () => {
               }}
             >
               <SchoolIcon />
-              College Housing
+              College Subleases
             </Typography>
 
             <Stack direction="row" spacing={2} alignItems="center">

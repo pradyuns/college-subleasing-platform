@@ -37,7 +37,6 @@ async function processImage(buffer, mimetype) {
     // If it's a HEIC image, convert it to JPEG first
     if (mimetype === 'image/heic' || mimetype === 'image/heif') {
       buffer = await convertHeicToJpeg(buffer);
-      mimetype = 'image/jpeg';
     }
 
     // Optimize the image using sharp
@@ -49,7 +48,7 @@ async function processImage(buffer, mimetype) {
       .jpeg({ quality: 85 }) // Convert to JPEG with good quality
       .toBuffer();
 
-    return { buffer: processedBuffer, mimetype };
+    return processedBuffer;
   } catch (error) {
     console.error('Error processing image:', error);
     throw error;
@@ -72,28 +71,14 @@ const storage = process.env.NODE_ENV === 'production'
   ? multerS3({
       s3: s3Client,
       bucket: process.env.AWS_BUCKET_NAME || 'sublease-image',
+      contentType: multerS3.AUTO_CONTENT_TYPE,
       metadata: function (req, file, cb) {
         cb(null, { fieldName: file.fieldname });
       },
       key: function (req, file, cb) {
         const key = `${uuidv4()}.jpg`; // Always use .jpg extension
         cb(null, key);
-      },
-      shouldTransform: true,
-      transforms: [{
-        key: function(req, file, cb) {
-          const key = `${uuidv4()}.jpg`;
-          cb(null, key);
-        },
-        transform: async function(req, file, cb) {
-          try {
-            const { buffer, mimetype } = await processImage(file.buffer, file.mimetype);
-            cb(null, buffer);
-          } catch (error) {
-            cb(error);
-          }
-        }
-      }]
+      }
     })
   : localStorage;
 
@@ -104,7 +89,7 @@ const upload = multer({
     fileSize: 10 * 1024 * 1024, // Increased to 10MB to handle HEIC files
     files: 8 // Maximum 8 files
   },
-  fileFilter: (req, file, cb) => {
+  fileFilter: async (req, file, cb) => {
     const allowedMimeTypes = [
       'image/jpeg',
       'image/png',
@@ -114,7 +99,16 @@ const upload = multer({
     ];
     
     if (allowedMimeTypes.includes(file.mimetype)) {
-      cb(null, true);
+      try {
+        // Process the file before it reaches storage
+        if (file.buffer) {
+          const processedBuffer = await processImage(file.buffer, file.mimetype);
+          file.buffer = processedBuffer;
+        }
+        cb(null, true);
+      } catch (error) {
+        cb(new Error('Error processing image: ' + error.message));
+      }
     } else {
       cb(new Error('Only JPEG, PNG, and HEIC images are allowed'));
     }
@@ -122,15 +116,23 @@ const upload = multer({
 });
 
 const uploadToS3 = async (file, key) => {
-  const command = new PutObjectCommand({
-    Bucket: process.env.AWS_BUCKET_NAME,
-    Key: key,
-    Body: file.buffer,
-    ContentType: file.mimetype,
-  });
+  try {
+    // Process the image before uploading to S3
+    const processedBuffer = await processImage(file.buffer, file.mimetype);
+    
+    const command = new PutObjectCommand({
+      Bucket: process.env.AWS_BUCKET_NAME,
+      Key: key,
+      Body: processedBuffer,
+      ContentType: 'image/jpeg', // Always set as JPEG
+    });
 
-  await s3Client.send(command);
-  return `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+    await s3Client.send(command);
+    return `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+  } catch (error) {
+    console.error('Error uploading to S3:', error);
+    throw error;
+  }
 };
 
 const deleteFromS3 = async (key) => {

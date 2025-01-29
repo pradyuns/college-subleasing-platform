@@ -1,2 +1,7 @@
+build-essential
 libvips
+libvips-dev
 libheif-dev
+libheif1
+libjpeg-dev
+libpng-dev

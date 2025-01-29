@@ -34,19 +34,19 @@ const SearchTextField = styled(TextField)({
 const popularTowns = [
   {
     name: 'Santa Barbara, CA',
-    college: 'University of California-Santa Barbara',
+    college: 'University of California, Santa Barbara',
     image: 'https://images.unsplash.com/photo-1597116615225-b8ff9c6e93ed?q=80&w=2970&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     description: 'Perfect for beach lovers and summer sessions at UCSB'
   },
   {
     name: 'Berkeley, CA',
-    college: 'University of California-Berkeley',
+    college: 'University of California, Berkeley',
     image: 'https://images.unsplash.com/photo-1504283242485-c68c10b5dbb1?q=80&w=3174&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-    description: 'Experience the vibrant Bay Area college culture'
+    description: 'Experience the vibrant UC Berkeley campus life in the heart of the Bay Area'
   },
   {
     name: 'Los Angeles, CA',
-    college: 'University of California-Los Angeles',
+    college: 'University of California, Los Angeles',
     image: 'https://plus.unsplash.com/premium_photo-1725408106567-a77bd9beff7c?q=80&w=2970&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
     description: 'Stay near UCLA in the heart of LA'
   }

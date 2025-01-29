@@ -4,6 +4,8 @@ const multer = require('multer');
 const multerS3 = require('multer-s3');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
+const heicConvert = require('heic-convert');
+const sharp = require('sharp');
 
 // Initialize S3 client
 const s3Client = new S3Client({
@@ -14,6 +16,46 @@ const s3Client = new S3Client({
   },
 });
 
+// Function to convert HEIC to JPEG
+async function convertHeicToJpeg(buffer) {
+  try {
+    const jpegBuffer = await heicConvert({
+      buffer: buffer,
+      format: 'JPEG',
+      quality: 0.9
+    });
+    return jpegBuffer;
+  } catch (error) {
+    console.error('Error converting HEIC to JPEG:', error);
+    throw error;
+  }
+}
+
+// Function to process image before upload
+async function processImage(buffer, mimetype) {
+  try {
+    // If it's a HEIC image, convert it to JPEG first
+    if (mimetype === 'image/heic' || mimetype === 'image/heif') {
+      buffer = await convertHeicToJpeg(buffer);
+      mimetype = 'image/jpeg';
+    }
+
+    // Optimize the image using sharp
+    const processedBuffer = await sharp(buffer)
+      .resize(2000, 2000, { // Max dimensions
+        fit: 'inside',
+        withoutEnlargement: true
+      })
+      .jpeg({ quality: 85 }) // Convert to JPEG with good quality
+      .toBuffer();
+
+    return { buffer: processedBuffer, mimetype };
+  } catch (error) {
+    console.error('Error processing image:', error);
+    throw error;
+  }
+}
+
 // Local storage configuration for development
 const localStorage = multer.diskStorage({
   destination: function (req, file, cb) {
@@ -21,7 +63,7 @@ const localStorage = multer.diskStorage({
   },
   filename: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + path.extname(file.originalname));
+    cb(null, uniqueSuffix + '.jpg'); // Always save as jpg
   }
 });
 
@@ -34,10 +76,24 @@ const storage = process.env.NODE_ENV === 'production'
         cb(null, { fieldName: file.fieldname });
       },
       key: function (req, file, cb) {
-        const fileExtension = file.originalname.split('.').pop();
-        const key = `${uuidv4()}.${fileExtension}`;
+        const key = `${uuidv4()}.jpg`; // Always use .jpg extension
         cb(null, key);
-      }
+      },
+      shouldTransform: true,
+      transforms: [{
+        key: function(req, file, cb) {
+          const key = `${uuidv4()}.jpg`;
+          cb(null, key);
+        },
+        transform: async function(req, file, cb) {
+          try {
+            const { buffer, mimetype } = await processImage(file.buffer, file.mimetype);
+            cb(null, buffer);
+          } catch (error) {
+            cb(error);
+          }
+        }
+      }]
     })
   : localStorage;
 
@@ -45,14 +101,22 @@ const storage = process.env.NODE_ENV === 'production'
 const upload = multer({
   storage: storage,
   limits: {
-    fileSize: 5 * 1024 * 1024, // 5MB file size limit
+    fileSize: 10 * 1024 * 1024, // Increased to 10MB to handle HEIC files
     files: 8 // Maximum 8 files
   },
   fileFilter: (req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    const allowedMimeTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/heic',
+      'image/heif',
+      'image/jpg'
+    ];
+    
+    if (allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Only images are allowed'));
+      cb(new Error('Only JPEG, PNG, and HEIC images are allowed'));
     }
   }
 });

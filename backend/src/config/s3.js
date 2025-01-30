@@ -64,32 +64,17 @@ const upload = multer({
   storage: multerS3({
     s3: s3Client,
     bucket: process.env.AWS_BUCKET_NAME,
+    acl: 'public-read',
     contentType: multerS3.AUTO_CONTENT_TYPE,
+    metadata: function (req, file, cb) {
+      cb(null, { fieldName: file.fieldname });
+    },
     key: function (req, file, cb) {
-      const ext = file.mimetype === 'image/heic' || file.mimetype === 'image/heif' 
-        ? '.heic' 
-        : '.jpg';
-      const key = `${uuidv4()}${ext}`;
-      cb(null, key);
-    },
-    shouldTransform: function(req, file, cb) {
-      // Only transform non-HEIC images
-      cb(null, file.mimetype !== 'image/heic' && file.mimetype !== 'image/heif');
-    },
-    transforms: [{
-      id: 'original',
-      transform: function(req, file, cb) {
-        cb(null, sharp()
-          .resize(2000, 2000, {
-            fit: 'inside',
-            withoutEnlargement: true
-          })
-          .jpeg({
-            quality: 85,
-            progressive: true
-          }));
-      }
-    }]
+      // Generate unique filename
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+      cb(null, `${uniqueSuffix}${ext}`);
+    }
   }),
   limits: {
     fileSize: 25 * 1024 * 1024, // 25MB limit
@@ -108,37 +93,59 @@ const upload = multer({
     console.log('Received file:', {
       originalname: file.originalname,
       mimetype: file.mimetype,
-      size: file.size
+      size: file.size,
+      fieldname: file.fieldname
     });
     
     if (allowedMimeTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
+      const error = new Error(`Only JPEG, PNG, HEIC, HEIF, and WebP images are allowed. Received: ${file.mimetype}`);
       console.warn('Invalid file type rejected:', {
         mimetype: file.mimetype,
-        originalname: file.originalname
+        originalname: file.originalname,
+        error: error.message
       });
-      cb(new Error(`Only JPEG, PNG, HEIC, HEIF, and WebP images are allowed. Received: ${file.mimetype}`));
+      cb(error);
     }
   }
 });
 
 const deleteFromS3 = async (key) => {
-  const command = new DeleteObjectCommand({
-    Bucket: process.env.AWS_BUCKET_NAME,
-    Key: key,
-  });
+  try {
+    const command = new DeleteObjectCommand({
+      Bucket: process.env.AWS_BUCKET_NAME,
+      Key: key,
+    });
 
-  await s3Client.send(command);
+    await s3Client.send(command);
+    console.log('Successfully deleted file from S3:', key);
+  } catch (error) {
+    console.error('Error deleting file from S3:', {
+      key,
+      error: error.message,
+      stack: error.stack
+    });
+    throw error;
+  }
 };
 
 const generatePresignedUrl = async (key, expiresIn = 3600) => {
-  const command = new PutObjectCommand({
-    Bucket: process.env.AWS_BUCKET_NAME,
-    Key: key,
-  });
+  try {
+    const command = new PutObjectCommand({
+      Bucket: process.env.AWS_BUCKET_NAME,
+      Key: key,
+    });
 
-  return getSignedUrl(s3Client, command, { expiresIn });
+    return await getSignedUrl(s3Client, command, { expiresIn });
+  } catch (error) {
+    console.error('Error generating presigned URL:', {
+      key,
+      error: error.message,
+      stack: error.stack
+    });
+    throw error;
+  }
 };
 
 module.exports = {

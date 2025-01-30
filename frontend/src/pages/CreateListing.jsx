@@ -175,8 +175,15 @@ function CreateListing() {
     e.preventDefault();
     setSubmitError('');
 
+    // Scroll to top of form if there are errors
     if (!validateForm()) {
       setSubmitError('Please fill in all required fields correctly');
+      // Find first error and scroll to it
+      const firstErrorField = Object.keys(errors)[0];
+      const errorElement = document.querySelector(`[name="${firstErrorField}"]`);
+      if (errorElement) {
+        errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       return;
     }
 
@@ -188,11 +195,9 @@ function CreateListing() {
             data.append('images', image);
           });
         } else if (key === 'amenities') {
-          // Ensure amenities is a valid JSON string
           const amenitiesObj = formData.amenities || {};
           data.append('amenities', JSON.stringify(amenitiesObj));
         } else if (key === 'otherAmenities') {
-          // Ensure otherAmenities is a valid JSON string
           const otherAmenitiesArr = formData.otherAmenities || [];
           data.append('otherAmenities', JSON.stringify(otherAmenitiesArr));
         } else if (key === 'availableFrom' || key === 'availableTo') {
@@ -202,23 +207,26 @@ function CreateListing() {
         }
       });
 
+      // Show loading state
+      setSnackbarMessage('Creating listing...');
+      setSnackbarOpen(true);
+
       await listings.createListing(data);
       setSnackbarMessage('Listing created successfully!');
       setSnackbarOpen(true);
+      
+      // Add a small delay before navigation
       setTimeout(() => {
-        // Smooth scroll to top before navigation
-        window.scrollTo({
-          top: 0,
-          behavior: 'smooth'
-        });
-        // Add a small delay after scrolling before navigation
-        setTimeout(() => {
-          navigate('/');
-        }, 500);
+        navigate('/');
       }, 2000);
     } catch (error) {
       console.error('Error creating listing:', error);
       setSubmitError(error.message || 'Failed to create listing. Please try again.');
+      // Scroll error into view on mobile
+      const errorAlert = document.querySelector('.MuiAlert-root');
+      if (errorAlert) {
+        errorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
     }
   };
 
@@ -229,6 +237,7 @@ function CreateListing() {
         autoHideDuration={2000}
         message={snackbarMessage}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: 70, sm: 0 } }} // Adjust for mobile navigation
       />
       <Paper elevation={3} sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
         <Typography variant="h4" component="h1" gutterBottom align="center" sx={{ fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' } }}>
@@ -611,27 +620,29 @@ function CreateListing() {
                 Property Images
               </Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
-                <Button
-                  variant="contained"
-                  component="label"
-                  fullWidth
-                  sx={{
-                    height: { xs: '48px', sm: '56px' },
-                    fontSize: { xs: '0.875rem', sm: '1rem' }
-                  }}
-                  startIcon={<CloudUploadIcon />}
-                >
-                  Upload Images (Minimum 1)
-                  <input
-                    type="file"
-                    hidden
-                    multiple
-                    accept="image/*"
-                    onChange={handleImageChange}
-                    required
-                    capture="environment"
-                  />
-                </Button>
+                <input
+                  accept="image/*"
+                  id="image-upload-input"
+                  type="file"
+                  multiple
+                  onChange={handleImageChange}
+                  required
+                  style={{ display: 'none' }}
+                />
+                <label htmlFor="image-upload-input">
+                  <Button
+                    variant="contained"
+                    component="span"
+                    fullWidth
+                    sx={{
+                      height: { xs: '48px', sm: '56px' },
+                      fontSize: { xs: '0.875rem', sm: '1rem' }
+                    }}
+                    startIcon={<CloudUploadIcon />}
+                  >
+                    Choose Images (Minimum 1)
+                  </Button>
+                </label>
                 {errors.images && (
                   <FormHelperText error sx={{ mx: 1 }}>{errors.images}</FormHelperText>
                 )}
@@ -645,38 +656,62 @@ function CreateListing() {
 
             {/* Image Preview */}
             <Grid item xs={12}>
-              <ImageList 
-                sx={{ 
-                  width: '100%', 
-                  height: 450,
-                  overflowX: 'hidden'
-                }} 
-                cols={{ xs: 1, sm: 2, md: 3 }}
-                rowHeight={164}
-              >
-                {formData.images.map((image, index) => (
-                  <ImageListItem key={index}>
-                    <img
-                      src={URL.createObjectURL(image)}
-                      alt={`Image ${index + 1}`}
-                      loading="lazy"
-                      style={{ objectFit: 'cover' }}
-                    />
-                    <ImageListItemBar
-                      title={`Image ${index + 1}`}
-                      actionIcon={
-                        <IconButton
-                          onClick={() => removeImage(index)}
-                          sx={{ color: 'rgba(255, 255, 255, 0.54)' }}
-                          aria-label={`delete image ${index + 1}`}
-                        >
-                          <DeleteIcon />
-                        </IconButton>
+              {formData.images.length > 0 && (
+                <Box sx={{ mt: 2 }}>
+                  <Typography variant="h6" gutterBottom>
+                    Preview Images
+                  </Typography>
+                  <ImageList 
+                    sx={{ 
+                      width: '100%',
+                      height: { xs: 'auto', sm: 450 },
+                      maxHeight: 600,
+                      overflowY: 'auto',
+                      '& .MuiImageListItem-root': {
+                        height: { xs: 200, sm: 250 } // Fixed height for images
                       }
-                    />
-                  </ImageListItem>
-                ))}
-              </ImageList>
+                    }}
+                    cols={{ xs: 1, sm: 2, md: 3 }}
+                    gap={16}
+                  >
+                    {formData.images.map((image, index) => (
+                      <ImageListItem 
+                        key={index}
+                        sx={{
+                          '& img': {
+                            height: '100% !important',
+                            objectFit: 'cover',
+                            borderRadius: 1
+                          }
+                        }}
+                      >
+                        <img
+                          src={URL.createObjectURL(image)}
+                          alt={`Preview ${index + 1}`}
+                          loading="lazy"
+                        />
+                        <ImageListItemBar
+                          title={`Image ${index + 1}`}
+                          sx={{
+                            background: 'rgba(0, 0, 0, 0.7)',
+                            borderBottomLeftRadius: 1,
+                            borderBottomRightRadius: 1
+                          }}
+                          actionIcon={
+                            <IconButton
+                              onClick={() => removeImage(index)}
+                              sx={{ color: 'rgba(255, 255, 255, 0.9)', mr: 1 }}
+                              aria-label={`delete image ${index + 1}`}
+                            >
+                              <DeleteIcon />
+                            </IconButton>
+                          }
+                        />
+                      </ImageListItem>
+                    ))}
+                  </ImageList>
+                </Box>
+              )}
             </Grid>
 
             {/* Submit Button */}

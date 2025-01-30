@@ -32,6 +32,7 @@ import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
 import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 import { listings } from '../services/api';
 import { colleges } from '../data/colleges';
+import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 
 const amenitiesList = {
   wifi: 'WiFi',
@@ -222,15 +223,15 @@ function CreateListing() {
   };
 
   return (
-    <Container maxWidth="md" sx={{ mt: 4, mb: 4 }}>
+    <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}>
       <Snackbar
         open={snackbarOpen}
         autoHideDuration={2000}
         message={snackbarMessage}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
       />
-      <Paper elevation={3} sx={{ p: 4 }}>
-        <Typography variant="h4" component="h1" gutterBottom align="center">
+      <Paper elevation={3} sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
+        <Typography variant="h4" component="h1" gutterBottom align="center" sx={{ fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' } }}>
           List Your Property
         </Typography>
 
@@ -445,15 +446,14 @@ function CreateListing() {
                       availableFrom: newValue
                     }));
                   }}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      fullWidth
-                      error={!!errors.availableFrom}
-                      helperText={errors.availableFrom}
-                      required
-                    />
-                  )}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      required: true,
+                      error: !!errors.availableFrom,
+                      helperText: errors.availableFrom
+                    }
+                  }}
                 />
               </LocalizationProvider>
             </Grid>
@@ -469,15 +469,14 @@ function CreateListing() {
                       availableTo: newValue
                     }));
                   }}
-                  renderInput={(params) => (
-                    <TextField
-                      {...params}
-                      fullWidth
-                      error={!!errors.availableTo}
-                      helperText={errors.availableTo}
-                      required
-                    />
-                  )}
+                  slotProps={{
+                    textField: {
+                      fullWidth: true,
+                      required: true,
+                      error: !!errors.availableTo,
+                      helperText: errors.availableTo
+                    }
+                  }}
                 />
               </LocalizationProvider>
             </Grid>
@@ -611,40 +610,57 @@ function CreateListing() {
               <Typography variant="h6" gutterBottom>
                 Property Images
               </Typography>
-              <Button
-                variant="contained"
-                component="label"
-                fullWidth
-              >
-                Upload Images (Minimum 1)
-                <input
-                  type="file"
-                  hidden
-                  multiple
-                  accept="image/*"
-                  onChange={handleImageChange}
-                  required
-                />
-              </Button>
-              {errors.images && (
-                <FormHelperText error>{errors.images}</FormHelperText>
-              )}
-              {formData.images.length > 0 && (
-                <Typography variant="body2" sx={{ mt: 1 }}>
-                  Selected {formData.images.length} images
-                </Typography>
-              )}
+              <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
+                <Button
+                  variant="contained"
+                  component="label"
+                  fullWidth
+                  sx={{
+                    height: { xs: '48px', sm: '56px' },
+                    fontSize: { xs: '0.875rem', sm: '1rem' }
+                  }}
+                  startIcon={<CloudUploadIcon />}
+                >
+                  Upload Images (Minimum 1)
+                  <input
+                    type="file"
+                    hidden
+                    multiple
+                    accept="image/*"
+                    onChange={handleImageChange}
+                    required
+                    capture="environment"
+                  />
+                </Button>
+                {errors.images && (
+                  <FormHelperText error sx={{ mx: 1 }}>{errors.images}</FormHelperText>
+                )}
+                {formData.images.length > 0 && (
+                  <Typography variant="body2" sx={{ mx: 1, color: 'success.main' }}>
+                    Selected {formData.images.length} images
+                  </Typography>
+                )}
+              </Box>
             </Grid>
 
             {/* Image Preview */}
             <Grid item xs={12}>
-              <ImageList sx={{ width: 500, height: 450 }} cols={3} rowHeight={164}>
+              <ImageList 
+                sx={{ 
+                  width: '100%', 
+                  height: 450,
+                  overflowX: 'hidden'
+                }} 
+                cols={{ xs: 1, sm: 2, md: 3 }}
+                rowHeight={164}
+              >
                 {formData.images.map((image, index) => (
                   <ImageListItem key={index}>
                     <img
                       src={URL.createObjectURL(image)}
                       alt={`Image ${index + 1}`}
                       loading="lazy"
+                      style={{ objectFit: 'cover' }}
                     />
                     <ImageListItemBar
                       title={`Image ${index + 1}`}

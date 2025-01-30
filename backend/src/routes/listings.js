@@ -23,7 +23,22 @@ const authenticate = async (req, res, next) => {
 // Create a new listing - now with S3 upload
 router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
   try {
-    console.log('Received listing creation request with files:', req.files ? req.files.length : 0);
+    console.log('Received listing creation request:', {
+      filesCount: req.files ? req.files.length : 0,
+      hasFiles: !!req.files,
+      contentType: req.get('Content-Type')
+    });
+    
+    if (req.files) {
+      console.log('Files received:', req.files.map(file => ({
+        fieldname: file.fieldname,
+        originalname: file.originalname,
+        mimetype: file.mimetype,
+        size: file.size,
+        location: file.location,
+        key: file.key
+      })));
+    }
     
     const {
       title,
@@ -47,14 +62,15 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       phoneNumber
     } = req.body;
 
-    // Get the S3 URLs of uploaded images if any were uploaded
+    // Get the S3 URLs of uploaded images
     const imageUrls = req.files && req.files.length > 0 
       ? req.files.map(file => file.location)
       : [];
 
-    console.log('Creating listing with data:', {
+    console.log('Processing listing creation with data:', {
       title,
       monthlyPrice,
+      imageUrls,
       imageCount: imageUrls.length,
       college,
       hasFiles: !!req.files,
@@ -79,8 +95,12 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       allowLongTerm: allowLongTerm === 'true',
       minimumStay: parseInt(minimumStay) || 1,
       maximumStay: maximumStay ? parseInt(maximumStay) || null : null,
-      amenities: typeof amenities === 'string' ? JSON.parse(amenities) : amenities,
-      otherAmenities: typeof otherAmenities === 'string' ? JSON.parse(otherAmenities || '[]') : (otherAmenities || []),
+      amenities: typeof amenities === 'string' ? 
+        (amenities === 'undefined' ? {} : JSON.parse(amenities)) : 
+        (amenities || {}),
+      otherAmenities: typeof otherAmenities === 'string' ? 
+        (otherAmenities === 'undefined' ? [] : JSON.parse(otherAmenities)) : 
+        (otherAmenities || []),
       owner: req.user._id,
       email,
       phoneNumber
@@ -88,13 +108,19 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
 
     console.log('Attempting to save listing with images:', imageUrls);
     await listing.save();
-    console.log('Listing created successfully:', listing._id);
+    console.log('Listing created successfully:', {
+      listingId: listing._id,
+      imageCount: listing.images.length,
+      images: listing.images
+    });
+    
     res.status(201).json({ message: 'Listing created successfully', listing });
   } catch (error) {
     console.error('Error creating listing:', {
       error: error.message,
       stack: error.stack,
-      validationErrors: error.errors
+      validationErrors: error.errors,
+      files: req.files?.length
     });
     res.status(500).json({ 
       message: 'Error creating listing', 

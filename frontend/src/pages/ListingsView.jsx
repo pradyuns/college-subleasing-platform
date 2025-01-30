@@ -88,7 +88,8 @@ const ListingsView = () => {
     dateRange: {
       start: null,
       end: null
-    }
+    },
+    addressSearch: ''
   });
 
   // Fetch listings from backend
@@ -129,9 +130,17 @@ const ListingsView = () => {
   useEffect(() => {
     const applyFilters = () => {
       return listings.filter(listing => {
+        // Apply address search filter
+        if (activeFilters.addressSearch) {
+          const searchLower = activeFilters.addressSearch.toLowerCase();
+          if (!listing.address.toLowerCase().includes(searchLower)) {
+            return false;
+          }
+        }
+
         // Price filter
-        const monthlyPrice = parseFloat(listing.monthlyPrice);
-        if (monthlyPrice < activeFilters.priceRange[0] || monthlyPrice > activeFilters.priceRange[1]) {
+        const price = listing.monthlyPrice || listing.nightlyPrice || 0;
+        if (price < activeFilters.priceRange[0] || price > activeFilters.priceRange[1]) {
           return false;
         }
 
@@ -274,14 +283,33 @@ const ListingsView = () => {
           </Typography>
         </Box>
 
-        {/* Filters Button */}
-        <Box sx={{ mb: 3 }}>
+        {/* Filters Button and Address Search */}
+        <Box sx={{ mb: 3, display: 'flex', gap: 2, alignItems: 'center' }}>
           <FiltersButton
             onClick={() => setIsFiltersOpen(true)}
             startIcon={<TuneIcon />}
           >
             Filters
           </FiltersButton>
+          
+          <TextField
+            placeholder="Search by address..."
+            value={activeFilters.addressSearch}
+            onChange={(e) => setActiveFilters({ ...activeFilters, addressSearch: e.target.value })}
+            sx={{
+              flexGrow: 1,
+              maxWidth: 400,
+              '& .MuiOutlinedInput-root': {
+                borderRadius: '20px',
+                backgroundColor: 'white',
+              }
+            }}
+            InputProps={{
+              startAdornment: (
+                <LocationOnIcon sx={{ color: 'text.secondary', mr: 1 }} />
+              ),
+            }}
+          />
         </Box>
 
         {/* Loading and Error States */}
@@ -372,6 +400,19 @@ const ListingsView = () => {
             </Typography>
             
             <Stack spacing={3}>
+              <TextField
+                fullWidth
+                label="Search by Address"
+                value={activeFilters.addressSearch}
+                onChange={(e) => setActiveFilters({ ...activeFilters, addressSearch: e.target.value })}
+                placeholder="Enter address..."
+                InputProps={{
+                  startAdornment: (
+                    <LocationOnIcon sx={{ color: 'text.secondary', mr: 1 }} />
+                  ),
+                }}
+              />
+
               <Box>
                 <Typography gutterBottom>Price Range (per month)</Typography>
                 <Slider

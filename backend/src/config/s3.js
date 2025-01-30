@@ -6,6 +6,7 @@ const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 const heicConvert = require('heic-convert');
 const sharp = require('sharp');
+const fs = require('fs');
 
 // Initialize S3 client
 const s3Client = new S3Client({
@@ -19,75 +20,112 @@ const s3Client = new S3Client({
 // Function to convert HEIC to JPEG
 async function convertHeicToJpeg(buffer) {
   try {
+    console.log('Converting HEIC/HEIF to JPEG...');
     const jpegBuffer = await heicConvert({
       buffer: buffer,
       format: 'JPEG',
-      quality: 0.9
+      quality: 0.9,
+      // Add additional options for better quality
+      orientation: undefined // Preserve original orientation
     });
+    console.log('HEIC/HEIF conversion successful');
     return jpegBuffer;
   } catch (error) {
-    console.error('Error converting HEIC to JPEG:', error);
-    throw error;
+    console.error('Error converting HEIC to JPEG:', {
+      error: error.message,
+      stack: error.stack
+    });
+    throw new Error(`HEIC conversion failed: ${error.message}`);
   }
 }
 
 // Function to process image before upload
 async function processImage(buffer, mimetype) {
   try {
-    // If it's a HEIC image, convert it to JPEG first
+    console.log('Processing image:', { mimetype, bufferSize: buffer.length });
+    
+    // If it's a HEIC/HEIF image, convert it to JPEG first
     if (mimetype === 'image/heic' || mimetype === 'image/heif') {
+      console.log('Detected HEIC/HEIF image, converting...');
       buffer = await convertHeicToJpeg(buffer);
     }
 
     // Optimize the image using sharp
+    console.log('Optimizing image with sharp...');
     const processedBuffer = await sharp(buffer)
-      .resize(2000, 2000, { // Max dimensions
+      .rotate() // Auto-rotate based on EXIF data
+      .resize(2000, 2000, {
         fit: 'inside',
-        withoutEnlargement: true
+        withoutEnlargement: true,
+        position: 'centre'
       })
-      .jpeg({ quality: 85 }) // Convert to JPEG with good quality
+      .jpeg({
+        quality: 85,
+        progressive: true,
+        force: false, // Don't force JPEG if input is PNG
+        chromaSubsampling: '4:4:4' // Better quality
+      })
       .toBuffer();
+
+    console.log('Image processing complete:', {
+      originalSize: buffer.length,
+      processedSize: processedBuffer.length,
+      compressionRatio: (processedBuffer.length / buffer.length * 100).toFixed(2) + '%'
+    });
 
     return processedBuffer;
   } catch (error) {
-    console.error('Error processing image:', error);
-    throw error;
+    console.error('Error processing image:', {
+      error: error.message,
+      stack: error.stack,
+      mimetype
+    });
+    throw new Error(`Image processing failed: ${error.message}`);
   }
 }
 
-// Local storage configuration for development
-const localStorage = multer.diskStorage({
-  destination: function (req, file, cb) {
-    cb(null, path.join(__dirname, '../../uploads'));
+// Configure multer to always use S3
+const storage = multerS3({
+  s3: s3Client,
+  bucket: process.env.AWS_BUCKET_NAME || 'sublease-image',
+  contentType: multerS3.AUTO_CONTENT_TYPE,
+  metadata: function (req, file, cb) {
+    cb(null, { fieldName: file.fieldname });
   },
-  filename: function (req, file, cb) {
+  key: function (req, file, cb) {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    cb(null, uniqueSuffix + '.jpg'); // Always save as jpg
-  }
+    const ext = path.extname(file.originalname);
+    cb(null, `${uniqueSuffix}${ext}`);
+  },
+  shouldTransform: true,
+  transforms: [{
+    id: 'original',
+    key: function(req, file, cb) {
+      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+      cb(null, `${uniqueSuffix}.jpg`);
+    },
+    transform: function(req, file, cb) {
+      cb(null, sharp()
+        .rotate()
+        .resize(2000, 2000, {
+          fit: 'inside',
+          withoutEnlargement: true
+        })
+        .jpeg({
+          quality: 85,
+          progressive: true,
+          chromaSubsampling: '4:4:4'
+        }));
+    }
+  }]
 });
 
-// Configure multer based on environment
-const storage = process.env.NODE_ENV === 'production' 
-  ? multerS3({
-      s3: s3Client,
-      bucket: process.env.AWS_BUCKET_NAME || 'sublease-image',
-      contentType: multerS3.AUTO_CONTENT_TYPE,
-      metadata: function (req, file, cb) {
-        cb(null, { fieldName: file.fieldname });
-      },
-      key: function (req, file, cb) {
-        const key = `${uuidv4()}.jpg`; // Always use .jpg extension
-        cb(null, key);
-      }
-    })
-  : localStorage;
-
-// Configure multer with appropriate storage
+// Configure multer with S3 storage
 const upload = multer({
   storage: storage,
   limits: {
-    fileSize: 10 * 1024 * 1024, // Increased to 10MB to handle HEIC files
-    files: 8 // Maximum 8 files
+    fileSize: 25 * 1024 * 1024, // 25MB limit
+    files: 8
   },
   fileFilter: async (req, file, cb) => {
     const allowedMimeTypes = [
@@ -95,22 +133,40 @@ const upload = multer({
       'image/png',
       'image/heic',
       'image/heif',
-      'image/jpg'
+      'image/jpg',
+      'image/webp'
     ];
+    
+    console.log('Received file for upload:', {
+      originalname: file.originalname,
+      mimetype: file.mimetype,
+      size: file.size,
+      fieldname: file.fieldname
+    });
     
     if (allowedMimeTypes.includes(file.mimetype)) {
       try {
-        // Process the file before it reaches storage
-        if (file.buffer) {
-          const processedBuffer = await processImage(file.buffer, file.mimetype);
-          file.buffer = processedBuffer;
+        if (file.mimetype === 'image/heic' || file.mimetype === 'image/heif') {
+          console.log('Converting HEIC/HEIF to JPEG before upload...');
+          const buffer = await convertHeicToJpeg(file.buffer);
+          file.buffer = buffer;
+          file.mimetype = 'image/jpeg';
         }
         cb(null, true);
       } catch (error) {
-        cb(new Error('Error processing image: ' + error.message));
+        console.error('File processing error:', {
+          error: error.message,
+          stack: error.stack,
+          file: file.originalname
+        });
+        cb(new Error(`Image processing failed: ${error.message}`));
       }
     } else {
-      cb(new Error('Only JPEG, PNG, and HEIC images are allowed'));
+      console.warn('Invalid file type rejected:', {
+        mimetype: file.mimetype,
+        originalname: file.originalname
+      });
+      cb(new Error(`Only JPEG, PNG, HEIC, HEIF, and WebP images are allowed. Received: ${file.mimetype}`));
     }
   }
 });

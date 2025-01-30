@@ -73,6 +73,12 @@ const listingSchema = new mongoose.Schema({
   otherAmenities: [{
     type: String
   }],
+  genderPreference: {
+    type: String,
+    enum: ['male', 'female', 'any'],
+    default: 'any',
+    required: true
+  },
   owner: {
     type: mongoose.Schema.Types.ObjectId,
     ref: 'User',

@@ -22,6 +22,10 @@ import {
   ImageList,
   ImageListItem,
   ImageListItemBar,
+  Chip,
+  InputLabel,
+  Select,
+  MenuItem,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -65,6 +69,7 @@ function CreateListing() {
     maximumStay: '',
     amenities: Object.keys(amenitiesList).reduce((acc, key) => ({ ...acc, [key]: false }), {}),
     otherAmenities: [],
+    genderPreference: 'any',
     email: '',
     phoneNumber: '',
     images: []
@@ -75,6 +80,7 @@ function CreateListing() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [snackbarOpen, setSnackbarOpen] = useState(false);
+  const [customAmenity, setCustomAmenity] = useState('');
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -121,6 +127,23 @@ function CreateListing() {
     }));
   };
 
+  const handleCustomAmenityAdd = () => {
+    if (customAmenity.trim()) {
+      setFormData(prev => ({
+        ...prev,
+        otherAmenities: [...prev.otherAmenities, customAmenity.trim()]
+      }));
+      setCustomAmenity('');
+    }
+  };
+
+  const removeCustomAmenity = (index) => {
+    setFormData(prev => ({
+      ...prev,
+      otherAmenities: prev.otherAmenities.filter((_, i) => i !== index)
+    }));
+  };
+
   const validateForm = () => {
     const newErrors = {};
     
@@ -164,7 +187,13 @@ function CreateListing() {
             data.append('images', image);
           });
         } else if (key === 'amenities') {
-          data.append('amenities', JSON.stringify(formData.amenities));
+          // Ensure amenities is a valid JSON string
+          const amenitiesObj = formData.amenities || {};
+          data.append('amenities', JSON.stringify(amenitiesObj));
+        } else if (key === 'otherAmenities') {
+          // Ensure otherAmenities is a valid JSON string
+          const otherAmenitiesArr = formData.otherAmenities || [];
+          data.append('otherAmenities', JSON.stringify(otherAmenitiesArr));
         } else if (key === 'availableFrom' || key === 'availableTo') {
           data.append(key, formData[key].toISOString());
         } else {
@@ -477,6 +506,68 @@ function CreateListing() {
                   ))}
                 </Grid>
               </FormGroup>
+              
+              {/* Custom Amenity Input */}
+              <Box sx={{ mt: 2, display: 'flex', gap: 1, alignItems: 'flex-start' }}>
+                <TextField
+                  label="Add Other Amenity"
+                  value={customAmenity}
+                  onChange={(e) => setCustomAmenity(e.target.value)}
+                  onKeyPress={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      handleCustomAmenityAdd();
+                    }
+                  }}
+                  sx={{ flexGrow: 1 }}
+                />
+                <Button
+                  variant="contained"
+                  onClick={handleCustomAmenityAdd}
+                  disabled={!customAmenity.trim()}
+                >
+                  Add
+                </Button>
+              </Box>
+              
+              {/* Custom Amenities List */}
+              {formData.otherAmenities.length > 0 && (
+                <Box sx={{ mt: 2, display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                  {formData.otherAmenities.map((amenity, index) => (
+                    <Chip
+                      key={index}
+                      label={amenity}
+                      onDelete={() => removeCustomAmenity(index)}
+                      color="primary"
+                      variant="outlined"
+                    />
+                  ))}
+                </Box>
+              )}
+            </Grid>
+
+            {/* Gender Preference */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Preferred Gender
+              </Typography>
+              <FormControl fullWidth>
+                <InputLabel>Gender Preference</InputLabel>
+                <Select
+                  value={formData.genderPreference}
+                  onChange={(e) => setFormData(prev => ({
+                    ...prev,
+                    genderPreference: e.target.value
+                  }))}
+                  label="Gender Preference"
+                >
+                  <MenuItem value="any">Any Gender</MenuItem>
+                  <MenuItem value="male">Male Only</MenuItem>
+                  <MenuItem value="female">Female Only</MenuItem>
+                </Select>
+                <FormHelperText>Select the preferred gender for your property</FormHelperText>
+              </FormControl>
             </Grid>
 
             {/* Contact Information */}

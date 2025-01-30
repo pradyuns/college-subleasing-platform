@@ -228,7 +228,33 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
                     variant="outlined" 
                   />
                 ))}
+                {listing.otherAmenities && listing.otherAmenities.map((amenity, index) => (
+                  <Chip
+                    key={`custom-${index}`}
+                    label={amenity}
+                    variant="outlined"
+                    color="primary"
+                  />
+                ))}
               </Box>
+            </Grid>
+
+            {/* Gender Preference */}
+            <Grid item xs={12}>
+              <Typography variant="h6" gutterBottom>
+                Gender Preference
+              </Typography>
+              <Chip
+                label={
+                  listing.genderPreference === 'any'
+                    ? 'Open to All Genders'
+                    : listing.genderPreference === 'male'
+                    ? 'Male Tenants Only'
+                    : 'Female Tenants Only'
+                }
+                color={listing.genderPreference === 'any' ? 'default' : 'primary'}
+                variant="outlined"
+              />
             </Grid>
 
             {/* Contact Information */}

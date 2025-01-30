@@ -5,6 +5,7 @@ const multerS3 = require('multer-s3');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
 const sharp = require('sharp');
+const heicConvert = require('heic-convert');
 
 // Initialize S3 client
 const s3Client = new S3Client({
@@ -56,45 +57,67 @@ const uploadMiddleware = multer({
   }
 });
 
-// Function to process non-HEIC images
+// Function to convert HEIC to JPEG
+async function convertHeicToJpeg(buffer) {
+  try {
+    console.log('Converting HEIC to JPEG...');
+    const jpegBuffer = await heicConvert({
+      buffer: buffer,
+      format: 'JPEG',
+      quality: 0.85
+    });
+    console.log('HEIC conversion successful');
+    return jpegBuffer;
+  } catch (error) {
+    console.error('Error converting HEIC to JPEG:', error);
+    throw new Error(`HEIC conversion failed: ${error.message}`);
+  }
+}
+
+// Function to process images
 async function processImage(buffer, mimetype, originalName) {
   try {
-    // If it's a HEIC/HEIF image, return the original buffer
+    console.log('Processing image:', { originalName, mimetype, bufferSize: buffer.length });
+    
+    let processedBuffer;
+    
+    // Handle HEIC/HEIF images
     if (mimetype === 'image/heic' || mimetype === 'image/heif') {
-      console.log('HEIC/HEIF image detected, skipping processing:', originalName);
-      return buffer;
+      console.log('Converting HEIC/HEIF image to JPEG:', originalName);
+      processedBuffer = await convertHeicToJpeg(buffer);
+      mimetype = 'image/jpeg';
+    } else {
+      // Process other image types with sharp
+      processedBuffer = await sharp(buffer)
+        .rotate() // Auto-rotate based on EXIF data
+        .resize(2000, 2000, {
+          fit: 'inside',
+          withoutEnlargement: true,
+          position: 'centre'
+        })
+        .jpeg({
+          quality: 85,
+          progressive: true,
+          chromaSubsampling: '4:4:4'
+        })
+        .toBuffer();
     }
-
-    console.log('Processing image:', { originalName, bufferSize: buffer.length });
-
-    // Process non-HEIC images
-    const processedBuffer = await sharp(buffer)
-      .rotate() // Auto-rotate based on EXIF data
-      .resize(2000, 2000, {
-        fit: 'inside',
-        withoutEnlargement: true,
-        position: 'centre'
-      })
-      .jpeg({
-        quality: 85,
-        progressive: true,
-        chromaSubsampling: '4:4:4'
-      })
-      .toBuffer();
 
     console.log('Image processing complete:', {
       originalName,
       originalSize: buffer.length,
       processedSize: processedBuffer.length,
+      finalMimeType: mimetype,
       compressionRatio: (processedBuffer.length / buffer.length * 100).toFixed(2) + '%'
     });
 
-    return processedBuffer;
+    return { buffer: processedBuffer, mimetype };
   } catch (error) {
     console.error('Error processing image:', {
       error: error.message,
       stack: error.stack,
-      originalName
+      originalName,
+      mimetype
     });
     throw new Error(`Image processing failed: ${error.message}`);
   }
@@ -104,18 +127,32 @@ async function processImage(buffer, mimetype, originalName) {
 async function uploadToS3(file) {
   try {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-    const key = `${uniqueSuffix}${ext}`;
+    
+    // Process the image before uploading
+    const processed = await processImage(file.buffer, file.mimetype, file.originalname);
+    
+    // Always use .jpg extension since we're converting everything to JPEG
+    const key = `${uniqueSuffix}.jpg`;
 
     const command = new PutObjectCommand({
       Bucket: process.env.AWS_BUCKET_NAME,
       Key: key,
-      Body: file.buffer,
-      ContentType: file.mimetype,
+      Body: processed.buffer,
+      ContentType: processed.mimetype,
+      CacheControl: 'public, max-age=31536000', // Cache for 1 year
     });
 
     await s3Client.send(command);
-    return `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+    const url = `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+    
+    console.log('Successfully uploaded to S3:', {
+      originalName: file.originalname,
+      key,
+      url,
+      size: processed.buffer.length
+    });
+    
+    return url;
   } catch (error) {
     console.error('Error uploading to S3:', {
       filename: file.originalname,
@@ -133,15 +170,20 @@ const processAndUpload = async (req, res, next) => {
       return next();
     }
 
+    console.log(`Processing ${req.files.length} files for upload...`);
     const uploadPromises = req.files.map(file => uploadToS3(file));
     const locations = await Promise.all(uploadPromises);
     
     // Add the S3 URLs to the request object
     req.fileLocations = locations;
+    console.log('All files processed and uploaded successfully:', locations);
     next();
   } catch (error) {
     console.error('Error in processAndUpload:', error);
-    next(error);
+    return res.status(500).json({
+      message: 'Error processing images',
+      error: error.message
+    });
   }
 };
 

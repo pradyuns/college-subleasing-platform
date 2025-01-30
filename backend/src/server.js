@@ -56,14 +56,27 @@ const allowedOrigins = [
   'https://college-housing.onrender.com',
   'http://localhost:5173',
   'http://localhost:3000',
-  'http://localhost:3001'
+  'http://localhost:3001',
+  'http://10.203.22.79:3001',  // Add your local IP
+  'http://10.203.22.79:5173'   // Add your local IP with Vite's default port
 ].filter(Boolean);
 
 console.log('Allowed Origins:', allowedOrigins);
 
 app.use(cors({
-  origin: allowedOrigins,
-  credentials: true
+  origin: function(origin, callback) {
+    // Allow requests with no origin (like mobile apps or curl requests)
+    if (!origin) return callback(null, true);
+    
+    if (allowedOrigins.indexOf(origin) === -1) {
+      console.log('Origin rejected:', origin);
+      return callback(null, false);
+    }
+    return callback(null, true);
+  },
+  credentials: true,
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  allowedHeaders: ['Content-Type', 'Authorization']
 }));
 
 app.use(express.json());

@@ -1,7 +1,19 @@
 import axios from 'axios';
 
-// Get the base URL from environment variable
-const baseURL = import.meta.env.VITE_API_URL;
+// Get the base URL from environment variable or use a fallback for development
+const getBaseURL = () => {
+  // For development on mobile devices, use the local network IP
+  if (process.env.NODE_ENV === 'development') {
+    // Use the environment variable if set, otherwise fallback to localhost
+    return import.meta.env.VITE_API_URL || 'http://localhost:3000';
+  }
+  // For production, use the production API URL
+  return import.meta.env.VITE_API_URL;
+};
+
+const baseURL = getBaseURL();
+
+// Log API configuration for debugging
 console.log('API Configuration:', {
   baseURL,
   environment: process.env.NODE_ENV,
@@ -14,7 +26,8 @@ const api = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
-  withCredentials: true
+  withCredentials: true,
+  timeout: 30000, // 30 second timeout
 });
 
 // Add request interceptor for debugging
@@ -54,16 +67,34 @@ api.interceptors.response.use(
     return response;
   },
   error => {
-    console.error('API Error:', {
+    // Enhanced error logging for debugging mobile issues
+    const errorDetails = {
+      message: error.message,
       status: error.response?.status,
       statusText: error.response?.statusText,
       data: error.response?.data,
       config: {
         url: error.config?.url,
         method: error.config?.method,
+        baseURL: error.config?.baseURL,
+        timeout: error.config?.timeout,
         headers: error.config?.headers
-      }
-    });
+      },
+      stack: error.stack
+    };
+    
+    console.error('API Error:', errorDetails);
+    
+    // Check for network errors (common on mobile)
+    if (!error.response) {
+      throw new Error('Network error: Please check your internet connection and try again');
+    }
+    
+    // Check for timeout
+    if (error.code === 'ECONNABORTED') {
+      throw new Error('Request timed out. Please try again');
+    }
+    
     return Promise.reject(error);
   }
 );
@@ -163,10 +194,16 @@ export const listings = {
       console.log('Creating listing with data:', listingData instanceof FormData ? 'FormData' : listingData);
       const response = await api.post('/api/listings', listingData);
       console.log('Create listing response:', response.data);
-      return response.data;
+      if (response.data.listing) {
+        return response.data;
+      }
+      throw new Error('Invalid response format from server');
     } catch (error) {
       console.error('Error creating listing:', error);
-      throw new Error(error.response?.data?.message || 'Failed to create listing');
+      if (error.response?.data?.message) {
+        throw new Error(error.response.data.message);
+      }
+      throw new Error('Failed to create listing. Please try again.');
     }
   },
   

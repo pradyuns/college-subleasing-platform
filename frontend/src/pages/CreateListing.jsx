@@ -107,7 +107,22 @@ function CreateListing() {
 
   const handleImageChange = (e) => {
     const files = Array.from(e.target.files);
-    const newImages = [...formData.images, ...files];
+    
+    // Validate each file
+    const validFiles = files.filter(file => {
+      if (!file.type.startsWith('image/')) {
+        setSnackbarMessage(`File "${file.name}" is not a valid image`);
+        setSnackbarOpen(true);
+        return false;
+      }
+      return true;
+    });
+    
+    if (validFiles.length === 0) {
+      return;
+    }
+    
+    const newImages = [...formData.images, ...validFiles];
     
     // Update form data with new images
     setFormData(prev => ({
@@ -119,6 +134,10 @@ function CreateListing() {
     if (newImages.length >= 1) {
       setErrors(prev => ({ ...prev, images: '' }));
     }
+
+    // Show success message
+    setSnackbarMessage(`Successfully added ${validFiles.length} image${validFiles.length === 1 ? '' : 's'}`);
+    setSnackbarOpen(true);
   };
 
   const removeImage = (index) => {
@@ -194,94 +213,126 @@ function CreateListing() {
       setSnackbarOpen(true);
 
       const data = new FormData();
+
+      // Log form data for debugging
+      console.log('Form Data before submission:', {
+        ...formData,
+        images: `${formData.images.length} images selected`
+      });
       
-      // Required fields validation
+      // Required fields validation with detailed error messages
       const requiredFields = [
-        'title',
-        'description',
-        'monthlyPrice',
-        'bedrooms',
-        'bathrooms',
-        'address',
-        'college',
-        'distanceFromCampus',
-        'email',
-        'phoneNumber'
+        { name: 'title', label: 'Title' },
+        { name: 'description', label: 'Description' },
+        { name: 'monthlyPrice', label: 'Monthly Price' },
+        { name: 'bedrooms', label: 'Bedrooms' },
+        { name: 'bathrooms', label: 'Bathrooms' },
+        { name: 'address', label: 'Address' },
+        { name: 'college', label: 'College' },
+        { name: 'distanceFromCampus', label: 'Distance from Campus' },
+        { name: 'email', label: 'Email' },
+        { name: 'phoneNumber', label: 'Phone Number' }
       ];
 
       for (const field of requiredFields) {
-        if (!formData[field]) {
-          throw new Error(`${field} is required`);
+        const value = formData[field.name];
+        if (!value || (typeof value === 'string' && !value.trim())) {
+          throw new Error(`${field.label} is required`);
         }
-        data.append(field, formData[field]);
+        // Convert numbers to strings and trim strings
+        data.append(field.name, typeof value === 'string' ? value.trim() : String(value));
       }
 
-      // Handle dates
+      // Handle dates with timezone consideration
       if (formData.availableFrom) {
-        data.append('availableFrom', formData.availableFrom.toISOString());
+        const fromDate = new Date(formData.availableFrom).toISOString();
+        data.append('availableFrom', fromDate);
+        console.log('Available From:', fromDate);
       }
       if (formData.availableTo) {
-        data.append('availableTo', formData.availableTo.toISOString());
+        const toDate = new Date(formData.availableTo).toISOString();
+        data.append('availableTo', toDate);
+        console.log('Available To:', toDate);
       }
 
       // Handle boolean fields
-      data.append('allowShortTerm', formData.allowShortTerm);
-      data.append('allowLongTerm', formData.allowLongTerm);
+      data.append('allowShortTerm', String(Boolean(formData.allowShortTerm)));
+      data.append('allowLongTerm', String(Boolean(formData.allowLongTerm)));
 
-      // Handle optional fields
+      // Handle optional fields with type conversion
       if (formData.nightlyPrice) {
-        data.append('nightlyPrice', formData.nightlyPrice);
+        data.append('nightlyPrice', String(formData.nightlyPrice));
       }
       if (formData.minimumStay) {
-        data.append('minimumStay', formData.minimumStay);
+        data.append('minimumStay', String(formData.minimumStay));
       }
       if (formData.maximumStay) {
-        data.append('maximumStay', formData.maximumStay);
+        data.append('maximumStay', String(formData.maximumStay));
       }
 
-      // Handle amenities
+      // Handle amenities and preferences
       data.append('amenities', JSON.stringify(formData.amenities || {}));
       data.append('otherAmenities', JSON.stringify(formData.otherAmenities || []));
       data.append('genderPreference', formData.genderPreference || 'any');
 
-      // Handle images
-      if (formData.images.length === 0) {
+      // Handle images with validation
+      if (!formData.images || formData.images.length === 0) {
         throw new Error('Please upload at least one image');
       }
+
+      // Log image data before upload
+      console.log('Images to upload:', formData.images.map(img => ({
+        name: img.name,
+        type: img.type,
+        size: img.size
+      })));
       
-      formData.images.forEach(image => {
-        if (image instanceof File) {
-          data.append('images', image);
+      // Process and validate each image before appending
+      for (let i = 0; i < formData.images.length; i++) {
+        const image = formData.images[i];
+        if (!(image instanceof File)) {
+          console.error(`Invalid image at index ${i}:`, image);
+          throw new Error('One or more selected images are invalid. Please try uploading them again.');
         }
-      });
-
-      console.log('Submitting form data:', Object.fromEntries(data.entries()));
-
-      const response = await listings.createListing(data);
-      
-      if (!response || !response.data) {
-        throw new Error('Failed to create listing. Please try again.');
+        
+        // Validate image type
+        if (!image.type.startsWith('image/')) {
+          throw new Error(`File "${image.name}" is not a valid image`);
+        }
+        
+        // Append valid image
+        data.append('images', image);
+        console.log(`Appending image ${i + 1}:`, {
+          name: image.name,
+          type: image.type,
+          size: image.size
+        });
       }
 
+      // Log final FormData for debugging
+      console.log('Final FormData entries:', Array.from(data.entries()).map(([key, value]) => {
+        if (value instanceof File) {
+          return [key, `File: ${value.name} (${value.type}, ${value.size} bytes)`];
+        }
+        return [key, value];
+      }));
+
+      const response = await listings.createListing(data);
+      console.log('Listing created successfully:', response);
+      
+      // Show success message
       setSnackbarMessage('Listing created successfully!');
       setSnackbarOpen(true);
       
-      // Add a small delay before navigation
+      // Navigate to the listings page after a short delay
       setTimeout(() => {
-        navigate('/');
-      }, 2000);
+        navigate('/my-properties');
+      }, 1500);
     } catch (error) {
       console.error('Error creating listing:', error);
-      const errorMessage = error.response?.data?.message || error.message || 'Failed to create listing. Please try again.';
-      setSubmitError(errorMessage);
-      setSnackbarMessage(errorMessage);
+      setSubmitError(error.message || 'Failed to create listing. Please try again.');
+      setSnackbarMessage(error.message || 'Failed to create listing');
       setSnackbarOpen(true);
-      
-      // Scroll error into view on mobile
-      const errorAlert = document.querySelector('.MuiAlert-root');
-      if (errorAlert) {
-        errorAlert.scrollIntoView({ behavior: 'smooth', block: 'start' });
-      }
     }
   };
 

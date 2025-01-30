@@ -174,44 +174,95 @@ function CreateListing() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSubmitError('');
-
-    // Scroll to top of form if there are errors
-    if (!validateForm()) {
-      setSubmitError('Please fill in all required fields correctly');
-      // Find first error and scroll to it
-      const firstErrorField = Object.keys(errors)[0];
-      const errorElement = document.querySelector(`[name="${firstErrorField}"]`);
-      if (errorElement) {
-        errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-      return;
-    }
+    setSnackbarMessage('');
 
     try {
-      const data = new FormData();
-      Object.keys(formData).forEach(key => {
-        if (key === 'images') {
-          formData.images.forEach(image => {
-            data.append('images', image);
-          });
-        } else if (key === 'amenities') {
-          const amenitiesObj = formData.amenities || {};
-          data.append('amenities', JSON.stringify(amenitiesObj));
-        } else if (key === 'otherAmenities') {
-          const otherAmenitiesArr = formData.otherAmenities || [];
-          data.append('otherAmenities', JSON.stringify(otherAmenitiesArr));
-        } else if (key === 'availableFrom' || key === 'availableTo') {
-          data.append(key, formData[key].toISOString());
-        } else {
-          data.append(key, formData[key]);
+      // Validate form before submission
+      if (!validateForm()) {
+        setSubmitError('Please fill in all required fields correctly');
+        // Find first error and scroll to it
+        const firstErrorField = Object.keys(errors)[0];
+        const errorElement = document.querySelector(`[name="${firstErrorField}"]`);
+        if (errorElement) {
+          errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }
-      });
+        return;
+      }
 
       // Show loading state
       setSnackbarMessage('Creating listing...');
       setSnackbarOpen(true);
 
-      await listings.createListing(data);
+      const data = new FormData();
+      
+      // Required fields validation
+      const requiredFields = [
+        'title',
+        'description',
+        'monthlyPrice',
+        'bedrooms',
+        'bathrooms',
+        'address',
+        'college',
+        'distanceFromCampus',
+        'email',
+        'phoneNumber'
+      ];
+
+      for (const field of requiredFields) {
+        if (!formData[field]) {
+          throw new Error(`${field} is required`);
+        }
+        data.append(field, formData[field]);
+      }
+
+      // Handle dates
+      if (formData.availableFrom) {
+        data.append('availableFrom', formData.availableFrom.toISOString());
+      }
+      if (formData.availableTo) {
+        data.append('availableTo', formData.availableTo.toISOString());
+      }
+
+      // Handle boolean fields
+      data.append('allowShortTerm', formData.allowShortTerm);
+      data.append('allowLongTerm', formData.allowLongTerm);
+
+      // Handle optional fields
+      if (formData.nightlyPrice) {
+        data.append('nightlyPrice', formData.nightlyPrice);
+      }
+      if (formData.minimumStay) {
+        data.append('minimumStay', formData.minimumStay);
+      }
+      if (formData.maximumStay) {
+        data.append('maximumStay', formData.maximumStay);
+      }
+
+      // Handle amenities
+      data.append('amenities', JSON.stringify(formData.amenities || {}));
+      data.append('otherAmenities', JSON.stringify(formData.otherAmenities || []));
+      data.append('genderPreference', formData.genderPreference || 'any');
+
+      // Handle images
+      if (formData.images.length === 0) {
+        throw new Error('Please upload at least one image');
+      }
+      
+      formData.images.forEach(image => {
+        if (image instanceof File) {
+          data.append('images', image);
+        }
+      });
+
+      console.log('Submitting form data:', Object.fromEntries(data.entries()));
+
+      const response = await listings.createListing(data);
+      
+      if (!response || !response.data) {
+        throw new Error('Failed to create listing. Please try again.');
+      }
+
       setSnackbarMessage('Listing created successfully!');
       setSnackbarOpen(true);
       
@@ -221,11 +272,15 @@ function CreateListing() {
       }, 2000);
     } catch (error) {
       console.error('Error creating listing:', error);
-      setSubmitError(error.message || 'Failed to create listing. Please try again.');
+      const errorMessage = error.response?.data?.message || error.message || 'Failed to create listing. Please try again.';
+      setSubmitError(errorMessage);
+      setSnackbarMessage(errorMessage);
+      setSnackbarOpen(true);
+      
       // Scroll error into view on mobile
       const errorAlert = document.querySelector('.MuiAlert-root');
       if (errorAlert) {
-        errorAlert.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        errorAlert.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
   };
@@ -234,10 +289,18 @@ function CreateListing() {
     <Container maxWidth="md" sx={{ mt: { xs: 2, sm: 4 }, mb: { xs: 2, sm: 4 }, px: { xs: 2, sm: 3 } }}>
       <Snackbar
         open={snackbarOpen}
-        autoHideDuration={2000}
+        autoHideDuration={4000}
+        onClose={() => setSnackbarOpen(false)}
         message={snackbarMessage}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ bottom: { xs: 70, sm: 0 } }} // Adjust for mobile navigation
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+        sx={{
+          top: { xs: '20px !important', sm: '24px !important' },
+          '& .MuiSnackbarContent-root': {
+            width: '100%',
+            maxWidth: '90vw',
+            fontSize: { xs: '0.875rem', sm: '1rem' }
+          }
+        }}
       />
       <Paper elevation={3} sx={{ p: { xs: 2, sm: 3, md: 4 } }}>
         <Typography variant="h4" component="h1" gutterBottom align="center" sx={{ fontSize: { xs: '1.5rem', sm: '2rem', md: '2.125rem' } }}>

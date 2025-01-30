@@ -28,15 +28,7 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       body: req.body,
       filesCount: req.files ? req.files.length : 0,
       hasFiles: !!req.files,
-      files: req.files ? req.files.map(f => ({
-        fieldname: f.fieldname,
-        originalname: f.originalname,
-        mimetype: f.mimetype,
-        size: f.size,
-        bucket: f.bucket,
-        key: f.key,
-        location: f.location
-      })) : []
+      fileLocations: req.fileLocations
     });
 
     // Validate required fields
@@ -66,8 +58,8 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       phoneNumber
     } = req.body;
 
-    // Get the S3 URLs of uploaded images
-    const imageUrls = req.files.map(file => file.location);
+    // Get the S3 URLs from the middleware
+    const imageUrls = req.fileLocations;
 
     console.log('Creating listing with images:', {
       title,

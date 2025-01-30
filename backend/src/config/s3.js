@@ -15,6 +15,47 @@ const s3Client = new S3Client({
   },
 });
 
+// Memory storage for temporary file handling
+const memoryStorage = multer.memoryStorage();
+
+// Configure multer with memory storage first
+const uploadMiddleware = multer({
+  storage: memoryStorage,
+  limits: {
+    fileSize: 25 * 1024 * 1024, // 25MB limit
+    files: 8
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedMimeTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/heic',
+      'image/heif',
+      'image/jpg',
+      'image/webp'
+    ];
+    
+    console.log('Received file:', {
+      originalname: file.originalname,
+      mimetype: file.mimetype,
+      size: file.size,
+      fieldname: file.fieldname
+    });
+    
+    if (allowedMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      const error = new Error(`Only JPEG, PNG, HEIC, HEIF, and WebP images are allowed. Received: ${file.mimetype}`);
+      console.warn('Invalid file type rejected:', {
+        mimetype: file.mimetype,
+        originalname: file.originalname,
+        error: error.message
+      });
+      cb(error);
+    }
+  }
+});
+
 // Function to process non-HEIC images
 async function processImage(buffer, mimetype, originalName) {
   try {
@@ -59,57 +100,66 @@ async function processImage(buffer, mimetype, originalName) {
   }
 }
 
-// Configure multer with S3 storage
-const upload = multer({
-  storage: multerS3({
-    s3: s3Client,
-    bucket: process.env.AWS_BUCKET_NAME,
-    acl: 'public-read',
-    contentType: multerS3.AUTO_CONTENT_TYPE,
-    metadata: function (req, file, cb) {
-      cb(null, { fieldName: file.fieldname });
-    },
-    key: function (req, file, cb) {
-      // Generate unique filename
-      const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
-      const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
-      cb(null, `${uniqueSuffix}${ext}`);
-    }
-  }),
-  limits: {
-    fileSize: 25 * 1024 * 1024, // 25MB limit
-    files: 8
-  },
-  fileFilter: (req, file, cb) => {
-    const allowedMimeTypes = [
-      'image/jpeg',
-      'image/png',
-      'image/heic',
-      'image/heif',
-      'image/jpg',
-      'image/webp'
-    ];
-    
-    console.log('Received file:', {
-      originalname: file.originalname,
-      mimetype: file.mimetype,
-      size: file.size,
-      fieldname: file.fieldname
+// Function to upload file to S3
+async function uploadToS3(file) {
+  try {
+    const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
+    const ext = path.extname(file.originalname).toLowerCase() || '.jpg';
+    const key = `${uniqueSuffix}${ext}`;
+
+    const command = new PutObjectCommand({
+      Bucket: process.env.AWS_BUCKET_NAME,
+      Key: key,
+      Body: file.buffer,
+      ContentType: file.mimetype,
     });
-    
-    if (allowedMimeTypes.includes(file.mimetype)) {
-      cb(null, true);
-    } else {
-      const error = new Error(`Only JPEG, PNG, HEIC, HEIF, and WebP images are allowed. Received: ${file.mimetype}`);
-      console.warn('Invalid file type rejected:', {
-        mimetype: file.mimetype,
-        originalname: file.originalname,
-        error: error.message
-      });
-      cb(error);
-    }
+
+    await s3Client.send(command);
+    return `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+  } catch (error) {
+    console.error('Error uploading to S3:', {
+      filename: file.originalname,
+      error: error.message,
+      stack: error.stack
+    });
+    throw error;
   }
-});
+}
+
+// Middleware to handle file upload and S3 storage
+const processAndUpload = async (req, res, next) => {
+  try {
+    if (!req.files || req.files.length === 0) {
+      return next();
+    }
+
+    const uploadPromises = req.files.map(file => uploadToS3(file));
+    const locations = await Promise.all(uploadPromises);
+    
+    // Add the S3 URLs to the request object
+    req.fileLocations = locations;
+    next();
+  } catch (error) {
+    console.error('Error in processAndUpload:', error);
+    next(error);
+  }
+};
+
+// Combined upload middleware
+const upload = {
+  array: (fieldName, maxCount) => {
+    return [
+      uploadMiddleware.array(fieldName, maxCount),
+      processAndUpload
+    ];
+  },
+  single: (fieldName) => {
+    return [
+      uploadMiddleware.single(fieldName),
+      processAndUpload
+    ];
+  }
+};
 
 const deleteFromS3 = async (key) => {
   try {

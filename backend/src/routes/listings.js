@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { upload, processAndUpload } = require('../config/s3');
+const { upload } = require('../config/s3');
 const Listing = require('../models/Listing');
 const jwt = require('jsonwebtoken');
 
@@ -20,15 +20,21 @@ const authenticate = async (req, res, next) => {
   }
 };
 
-// Create a new listing - now with improved image processing
-router.post('/', authenticate, upload, processAndUpload, async (req, res) => {
+// Create a new listing with direct S3 upload
+router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
   try {
+    // Log the entire request for debugging
     console.log('Received listing creation request:', {
+      body: req.body,
       filesCount: req.files ? req.files.length : 0,
       hasFiles: !!req.files,
-      hasProcessedImages: !!req.processedImages,
-      processedImagesCount: req.processedImages ? req.processedImages.length : 0
+      fileLocations: req.fileLocations
     });
+
+    // Validate required fields
+    if (!req.files || req.files.length === 0) {
+      throw new Error('At least one image is required');
+    }
     
     const {
       title,
@@ -52,11 +58,12 @@ router.post('/', authenticate, upload, processAndUpload, async (req, res) => {
       phoneNumber
     } = req.body;
 
-    // Use the processed image URLs
-    const imageUrls = req.processedImages || [];
+    // Get the S3 URLs from the middleware
+    const imageUrls = req.fileLocations;
 
-    console.log('Creating listing with processed images:', {
+    console.log('Creating listing with images:', {
       title,
+      imageUrls,
       imageCount: imageUrls.length,
       college
     });
@@ -86,30 +93,53 @@ router.post('/', authenticate, upload, processAndUpload, async (req, res) => {
       phoneNumber
     });
 
-    console.log('Attempting to save listing with images:', imageUrls);
+    console.log('Attempting to save listing with images:', {
+      imageUrls,
+      listingData: listing.toObject()
+    });
+
     await listing.save();
     
     console.log('Listing created successfully:', {
       listingId: listing._id,
-      imageCount: listing.images.length
+      imageCount: listing.images.length,
+      images: listing.images
     });
     
-    res.status(201).json({ message: 'Listing created successfully', listing });
+    res.status(201).json({ 
+      message: 'Listing created successfully', 
+      listing: listing.toObject() 
+    });
   } catch (error) {
     console.error('Error creating listing:', {
       error: error.message,
       stack: error.stack,
       validationErrors: error.errors,
       files: req.files?.length,
-      processedImages: req.processedImages?.length
+      body: req.body
     });
+
+    // Handle specific error cases
+    if (error.name === 'ValidationError') {
+      return res.status(400).json({
+        message: 'Invalid listing data',
+        errors: Object.keys(error.errors).map(key => ({
+          field: key,
+          message: error.errors[key].message
+        }))
+      });
+    }
+
+    if (error.message.includes('image')) {
+      return res.status(400).json({
+        message: error.message,
+        field: 'images'
+      });
+    }
+
     res.status(500).json({ 
       message: 'Error creating listing', 
-      error: error.message,
-      details: error.errors ? Object.keys(error.errors).map(key => ({
-        field: key,
-        message: error.errors[key].message
-      })) : null
+      error: error.message
     });
   }
 });

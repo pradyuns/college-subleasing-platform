@@ -15,13 +15,19 @@ const s3Client = new S3Client({
   },
 });
 
-// Function to process image (handles all image types including HEIC)
-async function processImage(buffer, originalName) {
+// Function to process non-HEIC images
+async function processImage(buffer, mimetype, originalName) {
   try {
+    // If it's a HEIC/HEIF image, return the original buffer
+    if (mimetype === 'image/heic' || mimetype === 'image/heif') {
+      console.log('HEIC/HEIF image detected, skipping processing:', originalName);
+      return buffer;
+    }
+
     console.log('Processing image:', { originalName, bufferSize: buffer.length });
 
-    // Use sharp to process the image
-    const processedBuffer = await sharp(buffer, { failOn: 'none' })
+    // Process non-HEIC images
+    const processedBuffer = await sharp(buffer)
       .rotate() // Auto-rotate based on EXIF data
       .resize(2000, 2000, {
         fit: 'inside',
@@ -53,12 +59,38 @@ async function processImage(buffer, originalName) {
   }
 }
 
-// Memory storage for temporary file handling
-const memoryStorage = multer.memoryStorage();
-
-// Configure multer with memory storage
+// Configure multer with S3 storage
 const upload = multer({
-  storage: memoryStorage,
+  storage: multerS3({
+    s3: s3Client,
+    bucket: process.env.AWS_BUCKET_NAME,
+    contentType: multerS3.AUTO_CONTENT_TYPE,
+    key: function (req, file, cb) {
+      const ext = file.mimetype === 'image/heic' || file.mimetype === 'image/heif' 
+        ? '.heic' 
+        : '.jpg';
+      const key = `${uuidv4()}${ext}`;
+      cb(null, key);
+    },
+    shouldTransform: function(req, file, cb) {
+      // Only transform non-HEIC images
+      cb(null, file.mimetype !== 'image/heic' && file.mimetype !== 'image/heif');
+    },
+    transforms: [{
+      id: 'original',
+      transform: function(req, file, cb) {
+        cb(null, sharp()
+          .resize(2000, 2000, {
+            fit: 'inside',
+            withoutEnlargement: true
+          })
+          .jpeg({
+            quality: 85,
+            progressive: true
+          }));
+      }
+    }]
+  }),
   limits: {
     fileSize: 25 * 1024 * 1024, // 25MB limit
     files: 8
@@ -89,38 +121,7 @@ const upload = multer({
       cb(new Error(`Only JPEG, PNG, HEIC, HEIF, and WebP images are allowed. Received: ${file.mimetype}`));
     }
   }
-}).array('images', 8);
-
-// Middleware to process and upload images to S3
-const processAndUpload = async (req, res, next) => {
-  if (!req.files || req.files.length === 0) {
-    return next();
-  }
-
-  try {
-    const uploadPromises = req.files.map(async (file) => {
-      const processedBuffer = await processImage(file.buffer, file.originalname);
-      const key = `${uuidv4()}.jpg`;
-      
-      const command = new PutObjectCommand({
-        Bucket: process.env.AWS_BUCKET_NAME,
-        Key: key,
-        Body: processedBuffer,
-        ContentType: 'image/jpeg',
-      });
-
-      await s3Client.send(command);
-      return `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
-    });
-
-    const imageUrls = await Promise.all(uploadPromises);
-    req.processedImages = imageUrls;
-    next();
-  } catch (error) {
-    console.error('Error in processAndUpload:', error);
-    next(error);
-  }
-};
+});
 
 const deleteFromS3 = async (key) => {
   const command = new DeleteObjectCommand({
@@ -142,7 +143,6 @@ const generatePresignedUrl = async (key, expiresIn = 3600) => {
 
 module.exports = {
   upload,
-  processAndUpload,
   deleteFromS3,
   generatePresignedUrl,
   s3Client

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { upload, processAndUpload } = require('../config/s3');
+const { upload } = require('../config/s3');
 const Listing = require('../models/Listing');
 const jwt = require('jsonwebtoken');
 
@@ -20,14 +20,17 @@ const authenticate = async (req, res, next) => {
   }
 };
 
-// Create a new listing - now with improved image processing
-router.post('/', authenticate, upload, processAndUpload, async (req, res) => {
+// Create a new listing with direct S3 upload
+router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
   try {
     console.log('Received listing creation request:', {
       filesCount: req.files ? req.files.length : 0,
       hasFiles: !!req.files,
-      hasProcessedImages: !!req.processedImages,
-      processedImagesCount: req.processedImages ? req.processedImages.length : 0
+      files: req.files ? req.files.map(f => ({
+        mimetype: f.mimetype,
+        size: f.size,
+        location: f.location
+      })) : []
     });
     
     const {
@@ -52,10 +55,10 @@ router.post('/', authenticate, upload, processAndUpload, async (req, res) => {
       phoneNumber
     } = req.body;
 
-    // Use the processed image URLs
-    const imageUrls = req.processedImages || [];
+    // Get the S3 URLs of uploaded images
+    const imageUrls = req.files ? req.files.map(file => file.location) : [];
 
-    console.log('Creating listing with processed images:', {
+    console.log('Creating listing with images:', {
       title,
       imageCount: imageUrls.length,
       college
@@ -100,8 +103,7 @@ router.post('/', authenticate, upload, processAndUpload, async (req, res) => {
       error: error.message,
       stack: error.stack,
       validationErrors: error.errors,
-      files: req.files?.length,
-      processedImages: req.processedImages?.length
+      files: req.files?.length
     });
     res.status(500).json({ 
       message: 'Error creating listing', 

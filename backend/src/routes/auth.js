@@ -1,8 +1,10 @@
 const express = require('express');
 const router = express.Router();
+const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
-const { upload } = require('../config/s3');
+const multer = require('multer');
+const { processAndUpload } = require('../config/s3');
 
 // Middleware to verify JWT token
 const authenticateToken = async (req, res, next) => {
@@ -23,8 +25,33 @@ const authenticateToken = async (req, res, next) => {
   }
 };
 
-// Register new user
-router.post('/register', upload.single('profilePicture'), async (req, res) => {
+// Configure multer for profile pictures
+const profilePictureUpload = multer({
+  storage: multer.memoryStorage(),
+  limits: {
+    fileSize: 10 * 1024 * 1024, // 10MB limit
+    files: 1
+  },
+  fileFilter: (req, file, cb) => {
+    const allowedMimeTypes = [
+      'image/jpeg',
+      'image/png',
+      'image/heic',
+      'image/heif',
+      'image/jpg',
+      'image/webp'
+    ];
+    
+    if (allowedMimeTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only JPEG, PNG, HEIC, HEIF, and WebP images are allowed'));
+    }
+  }
+}).single('profilePicture');
+
+// Modified register route with new image processing
+router.post('/register', profilePictureUpload, processAndUpload, async (req, res) => {
   try {
     console.log('Registration request received:', {
       body: req.body,
@@ -32,7 +59,8 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
         fieldname: req.file.fieldname,
         mimetype: req.file.mimetype,
         size: req.file.size
-      } : null
+      } : null,
+      processedImage: req.processedImages ? req.processedImages[0] : null
     });
 
     const { name, email, password } = req.body;
@@ -49,12 +77,12 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
       return res.status(400).json({ message: 'User already exists with this email' });
     }
 
-    // Create new user
+    // Create new user with processed profile picture if available
     const user = new User({
       name,
       email,
       password,
-      profilePicture: req.file ? req.file.location : null
+      profilePicture: req.processedImages ? req.processedImages[0] : null
     });
 
     console.log('Attempting to save user:', {

@@ -5,3 +5,7 @@ libheif-dev
 libheif1
 libjpeg-dev
 libpng-dev
+libwebp-dev
+libgif-dev
+libde265-dev
+libx265-dev

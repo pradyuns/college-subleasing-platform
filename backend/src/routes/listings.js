@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { upload } = require('../config/s3');
+const { upload, processAndUpload } = require('../config/s3');
 const Listing = require('../models/Listing');
 const jwt = require('jsonwebtoken');
 
@@ -20,25 +20,15 @@ const authenticate = async (req, res, next) => {
   }
 };
 
-// Create a new listing - now with S3 upload
-router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
+// Create a new listing - now with improved image processing
+router.post('/', authenticate, upload, processAndUpload, async (req, res) => {
   try {
     console.log('Received listing creation request:', {
       filesCount: req.files ? req.files.length : 0,
       hasFiles: !!req.files,
-      contentType: req.get('Content-Type')
+      hasProcessedImages: !!req.processedImages,
+      processedImagesCount: req.processedImages ? req.processedImages.length : 0
     });
-    
-    if (req.files) {
-      console.log('Files received:', req.files.map(file => ({
-        fieldname: file.fieldname,
-        originalname: file.originalname,
-        mimetype: file.mimetype,
-        size: file.size,
-        location: file.location,
-        key: file.key
-      })));
-    }
     
     const {
       title,
@@ -62,19 +52,13 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       phoneNumber
     } = req.body;
 
-    // Get the S3 URLs of uploaded images
-    const imageUrls = req.files && req.files.length > 0 
-      ? req.files.map(file => file.location)
-      : [];
+    // Use the processed image URLs
+    const imageUrls = req.processedImages || [];
 
-    console.log('Processing listing creation with data:', {
+    console.log('Creating listing with processed images:', {
       title,
-      monthlyPrice,
-      imageUrls,
       imageCount: imageUrls.length,
-      college,
-      hasFiles: !!req.files,
-      filesLength: req.files?.length
+      college
     });
 
     // Create the listing in the database
@@ -94,13 +78,9 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       allowShortTerm: allowShortTerm === 'true',
       allowLongTerm: allowLongTerm === 'true',
       minimumStay: parseInt(minimumStay) || 1,
-      maximumStay: maximumStay ? parseInt(maximumStay) || null : null,
-      amenities: typeof amenities === 'string' ? 
-        (amenities === 'undefined' ? {} : JSON.parse(amenities)) : 
-        (amenities || {}),
-      otherAmenities: typeof otherAmenities === 'string' ? 
-        (otherAmenities === 'undefined' ? [] : JSON.parse(otherAmenities)) : 
-        (otherAmenities || []),
+      maximumStay: maximumStay ? parseInt(maximumStay) : null,
+      amenities: typeof amenities === 'string' ? JSON.parse(amenities) : amenities,
+      otherAmenities: typeof otherAmenities === 'string' ? JSON.parse(otherAmenities) : otherAmenities,
       owner: req.user._id,
       email,
       phoneNumber
@@ -108,10 +88,10 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
 
     console.log('Attempting to save listing with images:', imageUrls);
     await listing.save();
+    
     console.log('Listing created successfully:', {
       listingId: listing._id,
-      imageCount: listing.images.length,
-      images: listing.images
+      imageCount: listing.images.length
     });
     
     res.status(201).json({ message: 'Listing created successfully', listing });
@@ -120,7 +100,8 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       error: error.message,
       stack: error.stack,
       validationErrors: error.errors,
-      files: req.files?.length
+      files: req.files?.length,
+      processedImages: req.processedImages?.length
     });
     res.status(500).json({ 
       message: 'Error creating listing', 

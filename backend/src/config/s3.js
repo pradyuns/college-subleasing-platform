@@ -4,7 +4,6 @@ const multer = require('multer');
 const multerS3 = require('multer-s3');
 const { v4: uuidv4 } = require('uuid');
 const path = require('path');
-const heicConvert = require('heic-convert');
 const sharp = require('sharp');
 const fs = require('fs');
 
@@ -20,16 +19,17 @@ const s3Client = new S3Client({
 // Function to convert HEIC to JPEG
 async function convertHeicToJpeg(buffer) {
   try {
-    console.log('Converting HEIC/HEIF to JPEG...');
-    const jpegBuffer = await heicConvert({
-      buffer: buffer,
-      format: 'JPEG',
-      quality: 0.9,
-      // Add additional options for better quality
-      orientation: undefined // Preserve original orientation
-    });
+    console.log('Converting HEIC/HEIF to JPEG using Sharp...');
+    const processedBuffer = await sharp(buffer, { failOn: 'none' })
+      .rotate() // Auto-rotate based on EXIF data
+      .jpeg({
+        quality: 90,
+        progressive: true,
+        chromaSubsampling: '4:4:4' // Better quality
+      })
+      .toBuffer();
     console.log('HEIC/HEIF conversion successful');
-    return jpegBuffer;
+    return processedBuffer;
   } catch (error) {
     console.error('Error converting HEIC to JPEG:', {
       error: error.message,

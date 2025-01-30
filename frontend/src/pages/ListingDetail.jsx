@@ -42,9 +42,6 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
         activeAmenities.push(key.replace(/_/g, ' '));
       }
     }
-    if (listing.otherAmenities) {
-      activeAmenities.push(...listing.otherAmenities);
-    }
     return activeAmenities;
   };
 

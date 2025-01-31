@@ -103,13 +103,23 @@ const SignUp = () => {
         data.append('profilePicture', formData.profilePicture);
       }
 
-      await auth.signUp(data);
-      setSuccess('Account created successfully! Redirecting to sign in...');
+      const response = await auth.signUp(data);
+      setSuccess('Account created successfully! Please sign in with your credentials.');
       
-      // Redirect to sign in page after 2 seconds
+      // Clear form data
+      setFormData({
+        name: '',
+        email: '',
+        password: '',
+        confirmPassword: '',
+        profilePicture: null
+      });
+      setPreviewUrl('');
+      
+      // Redirect to sign in page after 3 seconds
       setTimeout(() => {
         navigate('/signin');
-      }, 2000);
+      }, 3000);
     } catch (err) {
       console.error('Sign up error:', err);
       setError(err.message || 'Failed to create account. Please try again.');

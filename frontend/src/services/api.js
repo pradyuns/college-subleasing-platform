@@ -222,18 +222,9 @@ export const auth = {
         throw new Error('Invalid response from server during registration');
       }
       
-      // After successful registration, automatically sign in
-      console.log('Registration successful, attempting automatic sign in');
-      const signInResponse = await auth.signIn({
-        email: userData.email,
-        password: userData.password
-      });
-      
-      console.log('Automatic sign in successful after registration');
-      return signInResponse;
+      return registerResponse.data;
     } catch (error) {
       console.error('Sign up error:', error);
-      localStorage.removeItem('user'); // Clear any partial data
       
       // Handle specific registration errors
       if (error.response?.status === 409) {

@@ -142,7 +142,23 @@ async function processImage(buffer, mimetype, originalName) {
         mimetype
       });
       
-      processedBuffer = await sharp(buffer)
+      const sharpInstance = sharp(buffer);
+      
+      // Get image metadata
+      const metadata = await sharpInstance.metadata();
+      console.log('Image metadata:', {
+        width: metadata.width,
+        height: metadata.height,
+        format: metadata.format,
+        space: metadata.space,
+        channels: metadata.channels,
+        depth: metadata.depth,
+        density: metadata.density,
+        hasAlpha: metadata.hasAlpha,
+        orientation: metadata.orientation
+      });
+      
+      processedBuffer = await sharpInstance
         .rotate() // Auto-rotate based on EXIF data
         .resize(2000, 2000, {
           fit: 'inside',
@@ -162,10 +178,11 @@ async function processImage(buffer, mimetype, originalName) {
       originalSize: buffer.length,
       processedSize: processedBuffer.length,
       finalMimeType: mimetype,
-      compressionRatio: (processedBuffer.length / buffer.length * 100).toFixed(2) + '%'
+      compressionRatio: (processedBuffer.length / buffer.length * 100).toFixed(2) + '%',
+      success: true
     });
 
-    return { buffer: processedBuffer, mimetype };
+    return { buffer: processedBuffer, mimetype: 'image/jpeg' };
   } catch (error) {
     console.error('Error processing image:', {
       error: error.message,
@@ -177,7 +194,19 @@ async function processImage(buffer, mimetype, originalName) {
       errorCode: error.code,
       errorType: error.type
     });
-    throw new Error(`Image processing failed for ${originalName}: ${error.message}`);
+    
+    // If sharp throws an error, try with basic JPEG conversion
+    try {
+      console.log('Attempting basic JPEG conversion as fallback');
+      const basicProcessedBuffer = await sharp(buffer)
+        .jpeg({ quality: 85 })
+        .toBuffer();
+        
+      return { buffer: basicProcessedBuffer, mimetype: 'image/jpeg' };
+    } catch (fallbackError) {
+      console.error('Fallback processing failed:', fallbackError);
+      throw new Error(`Image processing failed for ${originalName}: ${error.message}`);
+    }
   }
 }
 
@@ -206,10 +235,11 @@ async function uploadToS3(file) {
       Body: processed.buffer,
       ContentType: processed.mimetype,
       CacheControl: 'public, max-age=31536000', // Cache for 1 year
-      ACL: 'public-read' // Make the uploaded file publicly readable
     });
 
     await s3Client.send(command);
+    
+    // Construct the URL without depending on ACL
     const url = `https://${process.env.AWS_BUCKET_NAME}.s3.us-east-2.amazonaws.com/${key}`;
     
     console.log('Successfully uploaded to S3:', {
@@ -228,16 +258,19 @@ async function uploadToS3(file) {
       requestId: error.$metadata?.requestId,
       region: 'us-east-2',
       bucket: process.env.AWS_BUCKET_NAME,
-      httpStatusCode: error.$metadata?.httpStatusCode
+      httpStatusCode: error.$metadata?.httpStatusCode,
+      stack: error.stack
     });
 
-    // Throw a more descriptive error
+    // Enhanced error handling
     if (error.code === 'InvalidAccessKeyId') {
       throw new Error('AWS credentials are invalid or not properly configured');
     } else if (error.code === 'NoSuchBucket') {
       throw new Error('AWS S3 bucket does not exist or is not accessible');
     } else if (error.code === 'AccessDenied') {
-      throw new Error('Access denied to AWS S3 bucket. Please check permissions');
+      throw new Error('Access denied to AWS S3 bucket. Please check bucket permissions and Object Ownership settings');
+    } else if (error.message.includes('ACLs')) {
+      throw new Error('S3 bucket does not allow ACLs. Please check bucket Object Ownership settings');
     } else {
       throw new Error(`Failed to upload image: ${error.message}`);
     }

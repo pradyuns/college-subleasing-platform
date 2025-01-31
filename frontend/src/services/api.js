@@ -25,12 +25,14 @@ const api = axios.create({
   baseURL,
   headers: {
     'Content-Type': 'application/json',
+    'Accept': 'application/json',
   },
   withCredentials: true,
   timeout: 300000, // 5 minute timeout for all uploads
   maxContentLength: 100 * 1024 * 1024, // 100MB max content length
   maxBodyLength: 100 * 1024 * 1024, // 100MB max body length
   decompress: true, // Enable compression
+  validateStatus: status => status >= 200 && status < 500, // Don't reject on 4xx errors
 });
 
 // Add request interceptor for debugging
@@ -60,9 +62,9 @@ api.interceptors.request.use(
         const formattedToken = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
         config.headers['Authorization'] = formattedToken;
         
-        // Also add token to params for multipart requests
-        if (config.data instanceof FormData) {
-          config.data.append('token', token);
+        // Also add token to cookies if not already present
+        if (!document.cookie.includes('token=')) {
+          document.cookie = `token=${token}; path=/; secure; samesite=strict`;
         }
       }
 
@@ -70,13 +72,12 @@ api.interceptors.request.use(
       if (config.data instanceof FormData) {
         delete config.headers['Content-Type'];
         
-        // Add mobile-specific headers
-        if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        // For mobile uploads, add additional headers
+        if (/iPhone|iPad|iPod|Android/i.test(navigator.userAgent)) {
           config.headers['Accept'] = '*/*';
           config.timeout = 600000; // 10 minutes
           config.maxContentLength = 150 * 1024 * 1024;
           config.maxBodyLength = 150 * 1024 * 1024;
-          config.decompress = true;
         }
       }
       
@@ -86,13 +87,14 @@ api.interceptors.request.use(
         method: config.method,
         hasAuthHeader: !!config.headers['Authorization'],
         contentType: config.headers['Content-Type'],
-        isFormData: config.data instanceof FormData
+        isFormData: config.data instanceof FormData,
+        withCredentials: config.withCredentials,
+        isMobile: /iPhone|iPad|iPod|Android/i.test(navigator.userAgent)
       });
       
       return config;
     } catch (error) {
       console.error('Request interceptor error:', error);
-      // If there's an error in the interceptor, continue without auth
       return config;
     }
   },
@@ -193,11 +195,15 @@ export const auth = {
         prefix: userData.token.substring(0, 10) + '...'
       });
       
+      // Set token in cookie
+      document.cookie = `token=${userData.token}; path=/; secure; samesite=strict`;
+      
       localStorage.setItem('user', JSON.stringify(userData));
       return response.data;
     } catch (error) {
       console.error('Sign in error:', error);
       localStorage.removeItem('user'); // Clear any partial data
+      document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
       if (error.response?.status === 401) {
         throw new Error('Invalid email or password');
       }

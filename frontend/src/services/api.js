@@ -36,69 +36,65 @@ const api = axios.create({
 // Add request interceptor for debugging
 api.interceptors.request.use(
   config => {
-    // Get the token from localStorage
-    const user = localStorage.getItem('user');
-    const token = user ? JSON.parse(user).token : null;
-    
-    console.log('Request Authentication:', {
-      hasUser: !!user,
-      hasToken: !!token,
-      path: config.url
-    });
-
-    // Add token to headers if it exists
-    if (token) {
-      config.headers['Authorization'] = `Bearer ${token}`;
-    }
-
-    // For multipart/form-data, don't set Content-Type header
-    if (config.data instanceof FormData) {
-      delete config.headers['Content-Type'];
+    try {
+      // Get the user data and validate token
+      const userDataStr = localStorage.getItem('user');
+      let token = null;
       
-      // Add mobile-specific headers and configuration
-      if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
-        config.headers['Accept'] = '*/*';
-        // Remove unsafe headers
-        // config.headers['Connection'] = 'keep-alive';
-        // config.headers['Accept-Encoding'] = 'gzip, deflate, br';
-        config.timeout = 600000; // 10 minutes for mobile uploads
-        config.maxContentLength = 150 * 1024 * 1024; // 150MB for mobile
-        config.maxBodyLength = 150 * 1024 * 1024; // 150MB for mobile
-        config.maxRedirects = 5;
-        config.decompress = true;
+      if (userDataStr) {
+        const userData = JSON.parse(userDataStr);
+        token = userData.token || (userData.user && userData.user.token);
         
-        // Add progress tracking for mobile uploads
+        // Log token details for debugging
+        console.log('Token Validation:', {
+          exists: !!token,
+          type: typeof token,
+          length: token ? token.length : 0,
+          prefix: token ? token.substring(0, 10) + '...' : 'none'
+        });
+      }
+
+      // Add token to headers if it exists
+      if (token) {
+        // Ensure token is properly formatted
+        const formattedToken = token.startsWith('Bearer ') ? token : `Bearer ${token}`;
+        config.headers['Authorization'] = formattedToken;
+        
+        // Also add token to params for multipart requests
         if (config.data instanceof FormData) {
-          const originalData = config.data;
-          const newFormData = new FormData();
-          
-          // Add all fields with compression for images
-          for (const [key, value] of originalData.entries()) {
-            if (value instanceof File && value.type.startsWith('image/')) {
-              // Add compressed version
-              newFormData.append(key, value, `compressed_${value.name}`);
-            } else {
-              newFormData.append(key, value);
-            }
-          }
-          
-          config.data = newFormData;
+          config.data.append('token', token);
         }
       }
+
+      // For multipart/form-data, don't set Content-Type
+      if (config.data instanceof FormData) {
+        delete config.headers['Content-Type'];
+        
+        // Add mobile-specific headers
+        if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+          config.headers['Accept'] = '*/*';
+          config.timeout = 600000; // 10 minutes
+          config.maxContentLength = 150 * 1024 * 1024;
+          config.maxBodyLength = 150 * 1024 * 1024;
+          config.decompress = true;
+        }
+      }
+      
+      // Log request configuration
+      console.log('Request Configuration:', {
+        url: config.url,
+        method: config.method,
+        hasAuthHeader: !!config.headers['Authorization'],
+        contentType: config.headers['Content-Type'],
+        isFormData: config.data instanceof FormData
+      });
+      
+      return config;
+    } catch (error) {
+      console.error('Request interceptor error:', error);
+      // If there's an error in the interceptor, continue without auth
+      return config;
     }
-    
-    // Log full request details
-    console.log('Making API Request:', {
-      fullUrl: `${config.baseURL || ''}${config.url}`,
-      method: config.method,
-      headers: config.headers,
-      timeout: config.timeout,
-      maxContentLength: config.maxContentLength,
-      userAgent: navigator.userAgent,
-      hasAuthHeader: !!config.headers['Authorization']
-    });
-    
-    return config;
   },
   error => {
     console.error('Request Error:', error);
@@ -174,81 +170,96 @@ export const auth = {
       const response = await api.post('/api/auth/login', credentials);
       console.log('Sign in response:', response.data);
       
-      if (!response.data || !response.data.user) {
-        console.error('Invalid response structure:', response.data);
+      if (!response.data || !response.data.token) {
+        console.error('Invalid response structure - missing token:', response.data);
         throw new Error('Invalid response from server');
       }
       
-      // Save both user data and token
+      // Save user data with token
       const userData = {
         ...response.data.user,
         _id: response.data.user._id.toString(),
-        token: response.data.token // Save the token with user data
+        token: response.data.token
       };
       
-      console.log('Saving user data:', {
-        ...userData,
-        token: userData.token ? 'Token exists' : 'No token'
+      // Validate token before saving
+      if (!userData.token || typeof userData.token !== 'string') {
+        throw new Error('Invalid token received from server');
+      }
+      
+      console.log('Token received:', {
+        exists: true,
+        length: userData.token.length,
+        prefix: userData.token.substring(0, 10) + '...'
       });
       
       localStorage.setItem('user', JSON.stringify(userData));
       return response.data;
     } catch (error) {
-      console.error('Sign in error details:', {
-        status: error.response?.status,
-        message: error.response?.data?.message,
-        error: error.message
-      });
-      
+      console.error('Sign in error:', error);
+      localStorage.removeItem('user'); // Clear any partial data
       if (error.response?.status === 401) {
-        throw { message: 'Invalid email or password' };
-      } else if (error.response?.data?.message) {
-        throw { message: error.response.data.message };
-      } else {
-        throw { message: 'An error occurred during sign in. Please try again.' };
+        throw new Error('Invalid email or password');
       }
+      throw error;
     }
   },
 
   signUp: async (userData) => {
     try {
-      console.log('Attempting sign up with data:', userData instanceof FormData ? 'FormData' : userData);
+      console.log('Attempting sign up');
       const response = await api.post('/api/auth/register', userData);
-      console.log('Sign up response:', response.data);
       
-      if (response.data.user) {
-        // Save both user data and token after registration
-        const userData = {
-          ...response.data.user,
-          _id: response.data.user._id.toString(),
-          token: response.data.token // Save the token with user data
-        };
-        
-        console.log('Saving user data after registration:', {
-          ...userData,
-          token: userData.token ? 'Token exists' : 'No token'
-        });
-        
-        localStorage.setItem('user', JSON.stringify(userData));
+      if (!response.data || !response.data.token) {
+        console.error('Invalid response structure - missing token:', response.data);
+        throw new Error('Invalid response from server');
       }
+      
+      // Save user data with token
+      const user = {
+        ...response.data.user,
+        _id: response.data.user._id.toString(),
+        token: response.data.token
+      };
+      
+      // Validate token before saving
+      if (!user.token || typeof user.token !== 'string') {
+        throw new Error('Invalid token received from server');
+      }
+      
+      console.log('Token received:', {
+        exists: true,
+        length: user.token.length,
+        prefix: user.token.substring(0, 10) + '...'
+      });
+      
+      localStorage.setItem('user', JSON.stringify(user));
       return response.data;
     } catch (error) {
-      console.error('Sign up error:', error.response?.data || error);
-      if (error.response?.data?.message === 'User already exists') {
-        throw { message: 'This email is already registered. Please try signing in instead.' };
-      }
-      throw error.response?.data || { message: 'An error occurred during sign up' };
+      console.error('Sign up error:', error);
+      localStorage.removeItem('user'); // Clear any partial data
+      throw error;
     }
   },
 
   signOut: async () => {
     try {
-      await api.post('/api/auth/logout');
-      localStorage.removeItem('user');
-      console.log('User signed out successfully');
+      // Get token before removing it
+      const userData = localStorage.getItem('user');
+      const token = userData ? JSON.parse(userData).token : null;
+      
+      if (token) {
+        // Make the logout request with the token
+        await api.post('/api/auth/logout', null, {
+          headers: {
+            'Authorization': `Bearer ${token}`
+          }
+        });
+      }
     } catch (error) {
-      console.error('Error during sign out:', error);
-      // Still remove user data even if logout request fails
+      console.error('Sign out error:', error);
+    } finally {
+      // Always clear local storage
       localStorage.removeItem('user');
     }
   },
@@ -259,17 +270,27 @@ export const auth = {
       if (!userData) return null;
       
       const user = JSON.parse(userData);
-      console.log('Current user data:', {
-        ...user,
-        token: user.token ? 'Token exists' : 'No token'
+      
+      // Validate token
+      if (!user.token || typeof user.token !== 'string') {
+        console.error('Invalid token in stored user data');
+        localStorage.removeItem('user');
+        return null;
+      }
+      
+      console.log('Current user token:', {
+        exists: true,
+        length: user.token.length,
+        prefix: user.token.substring(0, 10) + '...'
       });
       
       return user;
     } catch (error) {
       console.error('Error getting current user:', error);
+      localStorage.removeItem('user');
       return null;
     }
-  },
+  }
 };
 
 export const listings = {

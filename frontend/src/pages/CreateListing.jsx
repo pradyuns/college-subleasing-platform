@@ -116,59 +116,114 @@ function CreateListing() {
     
     try {
       for (const file of files) {
-        // Check if file is HEIC/HEIF
-        if (file.type.toLowerCase() === 'image/heic' || 
-            file.type.toLowerCase() === 'image/heif' ||
-            file.name.toLowerCase().endsWith('.heic') ||
-            file.name.toLowerCase().endsWith('.heif')) {
+        console.log('Processing file:', {
+          name: file.name,
+          type: file.type,
+          size: file.size
+        });
+
+        // More comprehensive HEIC/HEIF detection
+        const isHeic = (
+          file.type.toLowerCase().includes('heic') || 
+          file.type.toLowerCase().includes('heif') ||
+          file.name.toLowerCase().endsWith('.heic') ||
+          file.name.toLowerCase().endsWith('.heif') ||
+          file.type === 'image/heic' ||
+          file.type === 'image/heif'
+        );
+
+        // Check if it's a valid image type (including HEIC)
+        const isValidImage = file.type.startsWith('image/') || isHeic;
+        
+        if (!isValidImage) {
+          console.warn('Invalid file type:', {
+            name: file.name,
+            type: file.type
+          });
+          setSnackbarMessage(`File "${file.name}" is not a valid image. Please upload only images (including HEIC).`);
+          setSnackbarOpen(true);
+          continue;
+        }
+        
+        if (isHeic) {
+          console.log('HEIC/HEIF image detected, attempting conversion:', file.name);
           try {
-            // Convert HEIC to JPEG
-            const jpegBlob = await heic2any({
-              blob: file,
-              toType: 'image/jpeg',
-              quality: 0.8
+            // First attempt: Try with the file as is
+            let jpegBlob;
+            try {
+              jpegBlob = await heic2any({
+                blob: file,
+                toType: 'image/jpeg',
+                quality: 0.8
+              });
+            } catch (firstError) {
+              console.log('First conversion attempt failed, trying with ArrayBuffer:', firstError);
+              
+              // Second attempt: Try with ArrayBuffer
+              const arrayBuffer = await file.arrayBuffer();
+              jpegBlob = await heic2any({
+                blob: new Blob([arrayBuffer], { type: 'image/heic' }),
+                toType: 'image/jpeg',
+                quality: 0.8
+              });
+            }
+            
+            if (!jpegBlob) {
+              throw new Error('Conversion resulted in null or undefined blob');
+            }
+            
+            console.log('HEIC conversion successful:', {
+              originalName: file.name,
+              originalSize: file.size,
+              convertedSize: jpegBlob.size
             });
             
             // Create a new File object from the JPEG blob
-            const jpegFile = new File([jpegBlob], 
+            const jpegFile = new File(
+              [jpegBlob], 
               file.name.replace(/\.(heic|heif)$/i, '.jpg'),
               { type: 'image/jpeg' }
             );
+            
             processedFiles.push(jpegFile);
           } catch (conversionError) {
-            console.error('Error converting HEIC:', conversionError);
-            setSnackbarMessage(`Error converting ${file.name}. Please try a different image.`);
+            console.error('HEIC conversion error:', {
+              error: conversionError,
+              fileName: file.name,
+              fileType: file.type,
+              fileSize: file.size
+            });
+            setSnackbarMessage(`Error converting ${file.name}. Please try saving it as JPEG first.`);
             setSnackbarOpen(true);
             continue;
           }
-        } else if (file.type.startsWith('image/')) {
-          // For non-HEIC images, just add them to the array
-          processedFiles.push(file);
         } else {
-          setSnackbarMessage(`File "${file.name}" is not a valid image`);
-          setSnackbarOpen(true);
-          continue;
+          processedFiles.push(file);
         }
       }
       
       if (processedFiles.length === 0) {
+        setSnackbarMessage('No valid images were processed. Please try again with supported formats.');
+        setSnackbarOpen(true);
         return;
       }
       
       const newImages = [...formData.images, ...processedFiles];
+      console.log('Final processed images:', newImages.map(img => ({
+        name: img.name,
+        type: img.type,
+        size: img.size
+      })));
       
-      // Update form data with new images
       setFormData(prev => ({
         ...prev,
         images: newImages
       }));
 
-      // Clear error if we have enough images
       if (newImages.length >= 1) {
         setErrors(prev => ({ ...prev, images: '' }));
       }
 
-      // Show success message
       setSnackbarMessage(`Successfully added ${processedFiles.length} image${processedFiles.length === 1 ? '' : 's'}`);
       setSnackbarOpen(true);
     } catch (error) {
@@ -773,7 +828,7 @@ function CreateListing() {
               </Typography>
               <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1 }}>
                 <input
-                  accept="image/*"
+                  accept="image/*,.heic,.heif"
                   id="image-upload-input"
                   type="file"
                   multiple
@@ -792,7 +847,7 @@ function CreateListing() {
                     }}
                     startIcon={<CloudUploadIcon />}
                   >
-                    Choose Images (Minimum 1)
+                    Choose Images (JPG, PNG, HEIC/HEIF)
                   </Button>
                 </label>
                 {errors.images && (

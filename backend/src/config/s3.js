@@ -60,16 +60,20 @@ const uploadMiddleware = multer({
 // Function to convert HEIC to JPEG
 async function convertHeicToJpeg(buffer) {
   try {
-    console.log('Converting HEIC to JPEG...');
+    console.log('Converting HEIC to JPEG...', { bufferSize: buffer.length });
     const jpegBuffer = await heicConvert({
       buffer: buffer,
       format: 'JPEG',
       quality: 0.85
     });
-    console.log('HEIC conversion successful');
+    console.log('HEIC conversion successful', { outputSize: jpegBuffer.length });
     return jpegBuffer;
   } catch (error) {
-    console.error('Error converting HEIC to JPEG:', error);
+    console.error('Error converting HEIC to JPEG:', {
+      error: error.message,
+      stack: error.stack,
+      bufferSize: buffer.length
+    });
     throw new Error(`HEIC conversion failed: ${error.message}`);
   }
 }
@@ -77,12 +81,18 @@ async function convertHeicToJpeg(buffer) {
 // Function to process images
 async function processImage(buffer, mimetype, originalName) {
   try {
-    console.log('Processing image:', { originalName, mimetype, bufferSize: buffer.length });
+    console.log('Processing image:', { 
+      originalName, 
+      mimetype, 
+      bufferSize: buffer.length,
+      isHeic: mimetype.includes('heic') || mimetype.includes('heif') || originalName.toLowerCase().endsWith('.heic') || originalName.toLowerCase().endsWith('.heif')
+    });
     
     let processedBuffer;
     
     // Handle HEIC/HEIF images
-    if (mimetype === 'image/heic' || mimetype === 'image/heif') {
+    if (mimetype.includes('heic') || mimetype.includes('heif') || 
+        originalName.toLowerCase().endsWith('.heic') || originalName.toLowerCase().endsWith('.heif')) {
       console.log('Converting HEIC/HEIF image to JPEG:', originalName);
       processedBuffer = await convertHeicToJpeg(buffer);
       mimetype = 'image/jpeg';
@@ -117,9 +127,10 @@ async function processImage(buffer, mimetype, originalName) {
       error: error.message,
       stack: error.stack,
       originalName,
-      mimetype
+      mimetype,
+      bufferSize: buffer.length
     });
-    throw new Error(`Image processing failed: ${error.message}`);
+    throw new Error(`Image processing failed for ${originalName}: ${error.message}`);
   }
 }
 

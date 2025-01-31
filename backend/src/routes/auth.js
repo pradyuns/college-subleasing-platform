@@ -189,13 +189,15 @@ router.post('/login', async (req, res) => {
         name: user.name,
         email: user.email,
         profilePicture: user.profilePicture
-      }
+      },
+      token: token
     };
     
     console.log('Sending login response:', {
       userId: user._id,
       cookieSet: true,
-      origin: req.headers.origin
+      origin: req.headers.origin,
+      hasToken: !!token
     });
     
     res.json(responseData);

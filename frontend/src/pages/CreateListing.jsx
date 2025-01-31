@@ -116,6 +116,18 @@ function CreateListing() {
     setSnackbarOpen(true);
     
     try {
+      // On mobile, just store the files without any processing
+      if (isMobile) {
+        setFormData(prev => ({
+          ...prev,
+          images: [...prev.images, ...files]
+        }));
+        setSnackbarMessage(`Added ${files.length} image${files.length === 1 ? '' : 's'}`);
+        setSnackbarOpen(true);
+        return;
+      }
+
+      // Desktop processing logic
       for (const file of files) {
         console.log('Processing file:', {
           name: file.name,
@@ -146,12 +158,6 @@ function CreateListing() {
           continue;
         }
 
-        // On mobile, don't process the image, just add it to the array
-        if (isMobile) {
-          processedFiles.push(file);
-          continue;
-        }
-        
         // Process HEIC images only on desktop
         if (isHeic && !isMobile) {
           console.log('HEIC/HEIF image detected, attempting conversion:', file.name);
@@ -930,13 +936,24 @@ function CreateListing() {
               
               {/* Show simple image count on mobile */}
               {isMobile && formData.images.length > 0 && (
-                <Box sx={{ mt: 2 }}>
-                  <Typography variant="body1" color="primary">
+                <Box sx={{ mt: 2, display: 'flex', flexDirection: 'column', gap: 1 }}>
+                  <Typography variant="body1" color="primary" sx={{ fontWeight: 'medium' }}>
                     {formData.images.length} image{formData.images.length !== 1 ? 's' : ''} selected
                   </Typography>
                   <Typography variant="body2" color="text.secondary">
                     Preview disabled on mobile for better performance
                   </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    {formData.images.map((_, index) => (
+                      <Chip
+                        key={index}
+                        label={`Image ${index + 1}`}
+                        onDelete={() => removeImage(index)}
+                        color="primary"
+                        variant="outlined"
+                      />
+                    ))}
+                  </Box>
                 </Box>
               )}
             </Grid>

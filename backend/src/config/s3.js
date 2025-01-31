@@ -9,7 +9,7 @@ const heicConvert = require('heic-convert');
 
 // Initialize S3 client with enhanced error handling
 const s3Client = new S3Client({
-  region: process.env.AWS_REGION,
+  region: 'us-east-2', // Hardcode the correct region
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
@@ -17,14 +17,15 @@ const s3Client = new S3Client({
   maxAttempts: 3,
 });
 
-// Verify S3 credentials on startup
+// Verify S3 credentials on startup with enhanced logging
 (async () => {
   try {
     console.log('Verifying S3 configuration:', {
-      region: process.env.AWS_REGION,
+      region: 'us-east-2',
       bucket: process.env.AWS_BUCKET_NAME,
       hasAccessKey: !!process.env.AWS_ACCESS_KEY_ID,
-      hasSecretKey: !!process.env.AWS_SECRET_ACCESS_KEY
+      hasSecretKey: !!process.env.AWS_SECRET_ACCESS_KEY,
+      bucketArn: `arn:aws:s3:::${process.env.AWS_BUCKET_NAME}`
     });
 
     // Try to list objects to verify credentials
@@ -32,16 +33,23 @@ const s3Client = new S3Client({
       Bucket: process.env.AWS_BUCKET_NAME,
       MaxKeys: 1
     });
-    await s3Client.send(command);
-    console.log('S3 credentials verified successfully');
+    const response = await s3Client.send(command);
+    console.log('S3 credentials verified successfully:', {
+      bucketName: process.env.AWS_BUCKET_NAME,
+      hasContents: response.Contents?.length > 0,
+      region: 'us-east-2'
+    });
   } catch (error) {
     console.error('S3 Configuration Error:', {
       message: error.message,
       code: error.code,
-      region: process.env.AWS_REGION,
+      region: 'us-east-2',
       bucket: process.env.AWS_BUCKET_NAME,
       hasAccessKey: !!process.env.AWS_ACCESS_KEY_ID,
-      hasSecretKey: !!process.env.AWS_SECRET_ACCESS_KEY
+      hasSecretKey: !!process.env.AWS_SECRET_ACCESS_KEY,
+      errorType: error.name,
+      requestId: error.$metadata?.requestId,
+      httpStatusCode: error.$metadata?.httpStatusCode
     });
   }
 })();
@@ -198,10 +206,11 @@ async function uploadToS3(file) {
       Body: processed.buffer,
       ContentType: processed.mimetype,
       CacheControl: 'public, max-age=31536000', // Cache for 1 year
+      ACL: 'public-read' // Make the uploaded file publicly readable
     });
 
     await s3Client.send(command);
-    const url = `https://${process.env.AWS_BUCKET_NAME}.s3.${process.env.AWS_REGION}.amazonaws.com/${key}`;
+    const url = `https://${process.env.AWS_BUCKET_NAME}.s3.us-east-2.amazonaws.com/${key}`;
     
     console.log('Successfully uploaded to S3:', {
       originalName: file.originalname,
@@ -217,8 +226,9 @@ async function uploadToS3(file) {
       error: error.message,
       code: error.code,
       requestId: error.$metadata?.requestId,
-      region: process.env.AWS_REGION,
-      bucket: process.env.AWS_BUCKET_NAME
+      region: 'us-east-2',
+      bucket: process.env.AWS_BUCKET_NAME,
+      httpStatusCode: error.$metadata?.httpStatusCode
     });
 
     // Throw a more descriptive error

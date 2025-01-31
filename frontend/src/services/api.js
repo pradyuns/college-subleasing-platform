@@ -208,36 +208,34 @@ export const auth = {
   signUp: async (userData) => {
     try {
       console.log('Attempting sign up');
-      const response = await api.post('/api/auth/register', userData);
+      const registerResponse = await api.post('/api/auth/register', userData);
+      console.log('Sign up response:', registerResponse.data);
       
-      if (!response.data || !response.data.token) {
-        console.error('Invalid response structure - missing token:', response.data);
-        throw new Error('Invalid response from server');
+      if (!registerResponse.data || !registerResponse.data.user) {
+        console.error('Invalid registration response:', registerResponse.data);
+        throw new Error('Invalid response from server during registration');
       }
       
-      // Save user data with token
-      const user = {
-        ...response.data.user,
-        _id: response.data.user._id.toString(),
-        token: response.data.token
-      };
-      
-      // Validate token before saving
-      if (!user.token || typeof user.token !== 'string') {
-        throw new Error('Invalid token received from server');
-      }
-      
-      console.log('Token received:', {
-        exists: true,
-        length: user.token.length,
-        prefix: user.token.substring(0, 10) + '...'
+      // After successful registration, automatically sign in
+      console.log('Registration successful, attempting automatic sign in');
+      const signInResponse = await auth.signIn({
+        email: userData.email,
+        password: userData.password
       });
       
-      localStorage.setItem('user', JSON.stringify(user));
-      return response.data;
+      console.log('Automatic sign in successful after registration');
+      return signInResponse;
     } catch (error) {
       console.error('Sign up error:', error);
       localStorage.removeItem('user'); // Clear any partial data
+      
+      // Handle specific registration errors
+      if (error.response?.status === 409) {
+        throw new Error('This email is already registered. Please try signing in instead.');
+      } else if (error.response?.status === 400) {
+        throw new Error(error.response.data.message || 'Invalid registration data. Please check your information.');
+      }
+      
       throw error;
     }
   },

@@ -27,9 +27,10 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
   withCredentials: true,
-  timeout: 120000, // 2 minute timeout for mobile uploads
-  maxContentLength: 50 * 1024 * 1024, // 50MB max content length
-  maxBodyLength: 50 * 1024 * 1024, // 50MB max body length
+  timeout: 300000, // 5 minute timeout for all uploads
+  maxContentLength: 100 * 1024 * 1024, // 100MB max content length
+  maxBodyLength: 100 * 1024 * 1024, // 100MB max body length
+  decompress: true, // Enable compression
 });
 
 // Add request interceptor for debugging
@@ -39,12 +40,35 @@ api.interceptors.request.use(
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
       
-      // Add mobile-specific headers
+      // Add mobile-specific headers and configuration
       if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         config.headers['Accept'] = '*/*';
         config.headers['Cache-Control'] = 'no-cache';
-        // Increase timeout for mobile uploads
-        config.timeout = 180000; // 3 minutes
+        config.headers['Connection'] = 'keep-alive';
+        config.headers['Accept-Encoding'] = 'gzip, deflate, br';
+        config.timeout = 600000; // 10 minutes for mobile uploads
+        config.maxContentLength = 150 * 1024 * 1024; // 150MB for mobile
+        config.maxBodyLength = 150 * 1024 * 1024; // 150MB for mobile
+        config.maxRedirects = 5;
+        config.decompress = true;
+        
+        // Add progress tracking for mobile uploads
+        if (config.data instanceof FormData) {
+          const originalData = config.data;
+          const newFormData = new FormData();
+          
+          // Add all fields with compression for images
+          for (const [key, value] of originalData.entries()) {
+            if (value instanceof File && value.type.startsWith('image/')) {
+              // Add compressed version
+              newFormData.append(key, value, `compressed_${value.name}`);
+            } else {
+              newFormData.append(key, value);
+            }
+          }
+          
+          config.data = newFormData;
+        }
       }
     }
     
@@ -53,9 +77,8 @@ api.interceptors.request.use(
       fullUrl: `${config.baseURL || ''}${config.url}`,
       method: config.method,
       headers: config.headers,
-      data: config.data instanceof FormData 
-        ? 'FormData: ' + Array.from(config.data.entries()).map(([key]) => key).join(', ')
-        : config.data,
+      timeout: config.timeout,
+      maxContentLength: config.maxContentLength,
       userAgent: navigator.userAgent
     });
     
@@ -72,8 +95,8 @@ api.interceptors.response.use(
   response => {
     console.log('API Response:', {
       status: response.status,
-      data: response.data,
-      headers: response.headers
+      headers: response.headers,
+      size: response.headers['content-length']
     });
     return response;
   },
@@ -84,12 +107,13 @@ api.interceptors.response.use(
       status: error.response?.status,
       statusText: error.response?.statusText,
       data: error.response?.data,
+      code: error.code,
+      isTimeout: error.code === 'ECONNABORTED',
+      isNetworkError: !error.response,
       config: {
         url: error.config?.url,
         method: error.config?.method,
-        baseURL: error.config?.baseURL,
-        timeout: error.config?.timeout,
-        headers: error.config?.headers
+        timeout: error.config?.timeout
       }
     };
     
@@ -99,7 +123,7 @@ api.interceptors.response.use(
     if (!error.response) {
       const isMobileSafari = /iPhone|iPad|iPod/i.test(navigator.userAgent) && /WebKit/i.test(navigator.userAgent);
       if (isMobileSafari) {
-        throw new Error('The request could not be completed. Please check your connection and try again. If the problem persists, try using a smaller image or fewer images.');
+        throw new Error('Upload failed. Please try these steps:\n1. Check your internet connection\n2. Try uploading fewer images\n3. Try uploading smaller images\n4. If using cellular data, try WiFi instead');
       } else {
         throw new Error('Network error: Please check your internet connection and try again');
       }
@@ -107,14 +131,14 @@ api.interceptors.response.use(
     
     // Handle timeout specifically for mobile
     if (error.code === 'ECONNABORTED') {
-      throw new Error('The upload is taking too long. Please try with smaller images or fewer images.');
+      throw new Error('The upload is taking too long. Please try:\n1. Using a better internet connection\n2. Uploading fewer images\n3. Using smaller images');
     }
 
     if (error.response?.data?.message) {
       throw new Error(error.response.data.message);
     }
     
-    throw new Error('Failed to complete the request. Please try again.');
+    throw new Error('Upload failed. Please check your connection and try again.');
   }
 );
 

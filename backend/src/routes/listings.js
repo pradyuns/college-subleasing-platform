@@ -7,15 +7,40 @@ const jwt = require('jsonwebtoken');
 // Middleware to verify authentication
 const authenticate = async (req, res, next) => {
   try {
-    const token = req.cookies.token;
+    let token = req.cookies.token;
+    
+    // Also check Authorization header if no cookie token
+    if (!token && req.headers.authorization) {
+      const authHeader = req.headers.authorization;
+      if (authHeader.startsWith('Bearer ')) {
+        token = authHeader.substring(7);
+      }
+    }
+
     if (!token) {
+      console.log('Authentication failed: No token found', {
+        hasCookies: !!req.cookies,
+        hasAuthHeader: !!req.headers.authorization,
+        headers: req.headers
+      });
       return res.status(401).json({ message: 'Authentication required' });
     }
 
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
     req.user = { _id: decoded.userId };
+    
+    console.log('Authentication successful:', {
+      userId: decoded.userId,
+      tokenSource: req.cookies.token ? 'cookie' : 'header'
+    });
+    
     next();
   } catch (error) {
+    console.error('Authentication error:', {
+      error: error.message,
+      stack: error.stack,
+      headers: req.headers
+    });
     return res.status(401).json({ message: 'Invalid token' });
   }
 };

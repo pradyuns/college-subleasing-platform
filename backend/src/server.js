@@ -92,10 +92,56 @@ app.use(cors({
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: ['*'],
-  exposedHeaders: ['set-cookie'],
-  maxAge: 600 // Increase preflight cache to 10 minutes
+  allowedHeaders: [
+    'Content-Type',
+    'Authorization',
+    'X-Requested-With',
+    'Accept',
+    'Origin',
+    'Access-Control-Allow-Origin',
+    'Access-Control-Allow-Headers',
+    'Access-Control-Allow-Methods',
+    'Access-Control-Allow-Credentials',
+    'Cache-Control',
+    'Connection',
+    'Cookie',
+    'Host',
+    'Pragma',
+    'Referer',
+    'Sec-Fetch-Dest',
+    'Sec-Fetch-Mode',
+    'Sec-Fetch-Site',
+    'User-Agent',
+    'Accept-Encoding',
+    'Accept-Language',
+    'Content-Length'
+  ],
+  exposedHeaders: ['set-cookie', 'Set-Cookie', 'Authorization'],
+  maxAge: 600, // Increase preflight cache to 10 minutes
+  preflightContinue: false,
+  optionsSuccessStatus: 204
 }));
+
+// Add CORS preflight handler
+app.options('*', cors());
+
+// Add headers to all responses
+app.use((req, res, next) => {
+  // Allow all origins in production
+  if (process.env.NODE_ENV === 'production') {
+    res.header('Access-Control-Allow-Origin', req.headers.origin);
+  }
+  
+  res.header('Access-Control-Allow-Credentials', 'true');
+  res.header('Access-Control-Allow-Methods', 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS');
+  res.header('Access-Control-Allow-Headers', 'Content-Type, Authorization, Cache-Control, X-Requested-With, Accept, Origin, Connection, Accept-Encoding');
+  
+  // Handle preflight
+  if (req.method === 'OPTIONS') {
+    return res.status(204).send();
+  }
+  next();
+});
 
 // Cookie parser middleware with custom options
 app.use(cookieParser(process.env.COOKIE_SECRET));

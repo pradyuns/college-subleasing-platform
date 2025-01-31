@@ -1,4 +1,4 @@
-const { S3Client, PutObjectCommand, DeleteObjectCommand } = require('@aws-sdk/client-s3');
+const { S3Client, PutObjectCommand, DeleteObjectCommand, ListObjectsCommand } = require('@aws-sdk/client-s3');
 const { getSignedUrl } = require('@aws-sdk/s3-request-presigner');
 const multer = require('multer');
 const multerS3 = require('multer-s3');
@@ -7,14 +7,44 @@ const path = require('path');
 const sharp = require('sharp');
 const heicConvert = require('heic-convert');
 
-// Initialize S3 client
+// Initialize S3 client with enhanced error handling
 const s3Client = new S3Client({
   region: process.env.AWS_REGION,
   credentials: {
     accessKeyId: process.env.AWS_ACCESS_KEY_ID,
     secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
   },
+  maxAttempts: 3,
 });
+
+// Verify S3 credentials on startup
+(async () => {
+  try {
+    console.log('Verifying S3 configuration:', {
+      region: process.env.AWS_REGION,
+      bucket: process.env.AWS_BUCKET_NAME,
+      hasAccessKey: !!process.env.AWS_ACCESS_KEY_ID,
+      hasSecretKey: !!process.env.AWS_SECRET_ACCESS_KEY
+    });
+
+    // Try to list objects to verify credentials
+    const command = new ListObjectsCommand({
+      Bucket: process.env.AWS_BUCKET_NAME,
+      MaxKeys: 1
+    });
+    await s3Client.send(command);
+    console.log('S3 credentials verified successfully');
+  } catch (error) {
+    console.error('S3 Configuration Error:', {
+      message: error.message,
+      code: error.code,
+      region: process.env.AWS_REGION,
+      bucket: process.env.AWS_BUCKET_NAME,
+      hasAccessKey: !!process.env.AWS_ACCESS_KEY_ID,
+      hasSecretKey: !!process.env.AWS_SECRET_ACCESS_KEY
+    });
+  }
+})();
 
 // Memory storage for temporary file handling
 const memoryStorage = multer.memoryStorage();
@@ -143,7 +173,7 @@ async function processImage(buffer, mimetype, originalName) {
   }
 }
 
-// Function to upload file to S3
+// Function to upload file to S3 with enhanced error handling
 async function uploadToS3(file) {
   try {
     const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9);
@@ -153,6 +183,14 @@ async function uploadToS3(file) {
     
     // Always use .jpg extension since we're converting everything to JPEG
     const key = `${uniqueSuffix}.jpg`;
+
+    console.log('Attempting S3 upload:', {
+      originalName: file.originalname,
+      key,
+      contentType: processed.mimetype,
+      size: processed.buffer.length,
+      bucket: process.env.AWS_BUCKET_NAME
+    });
 
     const command = new PutObjectCommand({
       Bucket: process.env.AWS_BUCKET_NAME,
@@ -177,9 +215,22 @@ async function uploadToS3(file) {
     console.error('Error uploading to S3:', {
       filename: file.originalname,
       error: error.message,
-      stack: error.stack
+      code: error.code,
+      requestId: error.$metadata?.requestId,
+      region: process.env.AWS_REGION,
+      bucket: process.env.AWS_BUCKET_NAME
     });
-    throw error;
+
+    // Throw a more descriptive error
+    if (error.code === 'InvalidAccessKeyId') {
+      throw new Error('AWS credentials are invalid or not properly configured');
+    } else if (error.code === 'NoSuchBucket') {
+      throw new Error('AWS S3 bucket does not exist or is not accessible');
+    } else if (error.code === 'AccessDenied') {
+      throw new Error('Access denied to AWS S3 bucket. Please check permissions');
+    } else {
+      throw new Error(`Failed to upload image: ${error.message}`);
+    }
   }
 }
 

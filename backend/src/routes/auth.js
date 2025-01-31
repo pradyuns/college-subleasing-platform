@@ -9,6 +9,16 @@ const { upload } = require('../config/s3');
 const authenticateToken = async (req, res, next) => {
   try {
     const token = req.cookies.token;
+    
+    console.log('Authentication attempt:', {
+      hasCookie: !!req.cookies,
+      hasToken: !!token,
+      headers: {
+        origin: req.headers.origin,
+        'user-agent': req.headers['user-agent']
+      }
+    });
+
     if (!token) {
       return res.status(401).json({ message: 'Authentication required' });
     }
@@ -20,6 +30,12 @@ const authenticateToken = async (req, res, next) => {
     }
     next();
   } catch (error) {
+    console.error('Authentication error:', {
+      error: error.message,
+      stack: error.stack,
+      cookies: req.cookies,
+      headers: req.headers
+    });
     return res.status(401).json({ message: 'Invalid token' });
   }
 };
@@ -115,7 +131,14 @@ router.post('/register', upload.single('profilePicture'), async (req, res) => {
 // Login user
 router.post('/login', async (req, res) => {
   try {
-    console.log('Login attempt:', { email: req.body.email });
+    console.log('Login attempt:', { 
+      email: req.body.email,
+      headers: {
+        origin: req.headers.origin,
+        'user-agent': req.headers['user-agent']
+      }
+    });
+    
     const { email, password } = req.body;
 
     // Find user
@@ -141,7 +164,7 @@ router.post('/login', async (req, res) => {
       { expiresIn: '24h' }
     );
 
-    // Set cookie
+    // Set cookie with appropriate options for cross-origin
     const cookieOptions = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',
@@ -150,7 +173,12 @@ router.post('/login', async (req, res) => {
       path: '/'
     };
 
-    console.log('Setting login cookie with options:', cookieOptions);
+    console.log('Setting login cookie with options:', {
+      ...cookieOptions,
+      tokenLength: token.length,
+      origin: req.headers.origin
+    });
+    
     res.cookie('token', token, cookieOptions);
 
     // Send response
@@ -163,10 +191,20 @@ router.post('/login', async (req, res) => {
         profilePicture: user.profilePicture
       }
     };
-    console.log('Sending login response:', responseData);
+    
+    console.log('Sending login response:', {
+      userId: user._id,
+      cookieSet: true,
+      origin: req.headers.origin
+    });
+    
     res.json(responseData);
   } catch (error) {
-    console.error('Login error:', error);
+    console.error('Login error:', {
+      error: error.message,
+      stack: error.stack,
+      headers: req.headers
+    });
     res.status(500).json({ 
       message: 'An error occurred during login'
     });

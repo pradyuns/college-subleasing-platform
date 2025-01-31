@@ -98,6 +98,12 @@ async function processImage(buffer, mimetype, originalName) {
       mimetype = 'image/jpeg';
     } else {
       // Process other image types with sharp
+      console.log('Processing with Sharp:', {
+        originalName,
+        originalSize: buffer.length,
+        mimetype
+      });
+      
       processedBuffer = await sharp(buffer)
         .rotate() // Auto-rotate based on EXIF data
         .resize(2000, 2000, {
@@ -128,7 +134,10 @@ async function processImage(buffer, mimetype, originalName) {
       stack: error.stack,
       originalName,
       mimetype,
-      bufferSize: buffer.length
+      bufferSize: buffer.length,
+      errorName: error.name,
+      errorCode: error.code,
+      errorType: error.type
     });
     throw new Error(`Image processing failed for ${originalName}: ${error.message}`);
   }

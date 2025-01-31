@@ -23,12 +23,24 @@ const authenticate = async (req, res, next) => {
 // Create a new listing with direct S3 upload
 router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
   try {
+    // Log authentication info
+    console.log('Authentication info:', {
+      userId: req.user._id,
+      headers: {
+        origin: req.headers.origin,
+        'user-agent': req.headers['user-agent']
+      }
+    });
+
     // Log the entire request for debugging
     console.log('Received listing creation request:', {
       body: req.body,
       filesCount: req.files ? req.files.length : 0,
       hasFiles: !!req.files,
-      fileLocations: req.fileLocations
+      fileLocations: req.fileLocations,
+      cookies: req.cookies,
+      method: req.method,
+      path: req.path
     });
 
     // Validate required fields

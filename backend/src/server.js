@@ -57,8 +57,8 @@ const allowedOrigins = [
   'http://localhost:5173',
   'http://localhost:3000',
   'http://localhost:3001',
-  'http://10.203.22.79:3001',  // Add your local IP
-  'http://10.203.22.79:5173'   // Add your local IP with Vite's default port
+  'http://10.203.22.79:3001',
+  'http://10.203.22.79:5173'
 ].filter(Boolean);
 
 console.log('Allowed Origins:', allowedOrigins);
@@ -66,21 +66,61 @@ console.log('Allowed Origins:', allowedOrigins);
 app.use(cors({
   origin: function(origin, callback) {
     // Allow requests with no origin (like mobile apps or curl requests)
-    if (!origin) return callback(null, true);
+    if (!origin) {
+      console.log('Request with no origin allowed');
+      return callback(null, true);
+    }
     
     if (allowedOrigins.indexOf(origin) === -1) {
       console.log('Origin rejected:', origin);
-      return callback(null, false);
+      var msg = 'The CORS policy for this site does not allow access from the specified Origin.';
+      return callback(new Error(msg), false);
     }
+    console.log('Origin allowed:', origin);
     return callback(null, true);
   },
   credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization']
+  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
+  allowedHeaders: [
+    'Content-Type', 
+    'Authorization', 
+    'X-Requested-With', 
+    'Accept', 
+    'Origin', 
+    'Cookie'
+  ],
+  exposedHeaders: ['set-cookie']
 }));
 
+// Cookie parser middleware with custom options
+app.use(cookieParser(process.env.COOKIE_SECRET));
+
+// Global middleware to set secure cookie options
+app.use((req, res, next) => {
+  // Set default cookie options
+  res.cookie = res.cookie.bind(res);
+  const originalCookie = res.cookie;
+  res.cookie = function (name, value, options = {}) {
+    const defaultOptions = {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'none' : 'lax',
+      path: '/',
+      maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    };
+    
+    console.log('Setting cookie:', {
+      name,
+      options: { ...defaultOptions, ...options },
+      environment: process.env.NODE_ENV
+    });
+    
+    return originalCookie.call(this, name, value, { ...defaultOptions, ...options });
+  };
+  next();
+});
+
 app.use(express.json());
-app.use(cookieParser());
 
 // Initialize OpenAI with configuration
 const openai = new OpenAI({

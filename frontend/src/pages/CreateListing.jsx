@@ -33,6 +33,7 @@ import { LocalizationProvider, DatePicker } from '@mui/x-date-pickers';
 import { listings } from '../services/api';
 import { colleges } from '../data/colleges';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import heic2any from 'heic2any';
 
 const amenitiesList = {
   wifi: 'WiFi',
@@ -105,39 +106,76 @@ function CreateListing() {
     }));
   };
 
-  const handleImageChange = (e) => {
+  const handleImageChange = async (e) => {
     const files = Array.from(e.target.files);
+    const processedFiles = [];
     
-    // Validate each file
-    const validFiles = files.filter(file => {
-      if (!file.type.startsWith('image/')) {
-        setSnackbarMessage(`File "${file.name}" is not a valid image`);
-        setSnackbarOpen(true);
-        return false;
-      }
-      return true;
-    });
-    
-    if (validFiles.length === 0) {
-      return;
-    }
-    
-    const newImages = [...formData.images, ...validFiles];
-    
-    // Update form data with new images
-    setFormData(prev => ({
-      ...prev,
-      images: newImages
-    }));
-
-    // Clear error if we have enough images
-    if (newImages.length >= 1) {
-      setErrors(prev => ({ ...prev, images: '' }));
-    }
-
-    // Show success message
-    setSnackbarMessage(`Successfully added ${validFiles.length} image${validFiles.length === 1 ? '' : 's'}`);
+    // Show loading message
+    setSnackbarMessage('Processing images...');
     setSnackbarOpen(true);
+    
+    try {
+      for (const file of files) {
+        // Check if file is HEIC/HEIF
+        if (file.type.toLowerCase() === 'image/heic' || 
+            file.type.toLowerCase() === 'image/heif' ||
+            file.name.toLowerCase().endsWith('.heic') ||
+            file.name.toLowerCase().endsWith('.heif')) {
+          try {
+            // Convert HEIC to JPEG
+            const jpegBlob = await heic2any({
+              blob: file,
+              toType: 'image/jpeg',
+              quality: 0.8
+            });
+            
+            // Create a new File object from the JPEG blob
+            const jpegFile = new File([jpegBlob], 
+              file.name.replace(/\.(heic|heif)$/i, '.jpg'),
+              { type: 'image/jpeg' }
+            );
+            processedFiles.push(jpegFile);
+          } catch (conversionError) {
+            console.error('Error converting HEIC:', conversionError);
+            setSnackbarMessage(`Error converting ${file.name}. Please try a different image.`);
+            setSnackbarOpen(true);
+            continue;
+          }
+        } else if (file.type.startsWith('image/')) {
+          // For non-HEIC images, just add them to the array
+          processedFiles.push(file);
+        } else {
+          setSnackbarMessage(`File "${file.name}" is not a valid image`);
+          setSnackbarOpen(true);
+          continue;
+        }
+      }
+      
+      if (processedFiles.length === 0) {
+        return;
+      }
+      
+      const newImages = [...formData.images, ...processedFiles];
+      
+      // Update form data with new images
+      setFormData(prev => ({
+        ...prev,
+        images: newImages
+      }));
+
+      // Clear error if we have enough images
+      if (newImages.length >= 1) {
+        setErrors(prev => ({ ...prev, images: '' }));
+      }
+
+      // Show success message
+      setSnackbarMessage(`Successfully added ${processedFiles.length} image${processedFiles.length === 1 ? '' : 's'}`);
+      setSnackbarOpen(true);
+    } catch (error) {
+      console.error('Error processing images:', error);
+      setSnackbarMessage('Error processing images. Please try again.');
+      setSnackbarOpen(true);
+    }
   };
 
   const removeImage = (index) => {

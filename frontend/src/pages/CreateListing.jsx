@@ -53,6 +53,7 @@ const amenitiesList = {
 
 function CreateListing() {
   const navigate = useNavigate();
+  const [isMobile] = useState(() => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -144,8 +145,15 @@ function CreateListing() {
           setSnackbarOpen(true);
           continue;
         }
+
+        // On mobile, don't process the image, just add it to the array
+        if (isMobile) {
+          processedFiles.push(file);
+          continue;
+        }
         
-        if (isHeic) {
+        // Process HEIC images only on desktop
+        if (isHeic && !isMobile) {
           console.log('HEIC/HEIF image detected, attempting conversion:', file.name);
           try {
             // First attempt: Try with the file as is
@@ -861,9 +869,9 @@ function CreateListing() {
               </Box>
             </Grid>
 
-            {/* Image Preview */}
+            {/* Image Preview - Only show on desktop */}
             <Grid item xs={12}>
-              {formData.images.length > 0 && (
+              {!isMobile && formData.images.length > 0 && (
                 <Box sx={{ mt: 2 }}>
                   <Typography variant="h6" gutterBottom>
                     Preview Images
@@ -875,7 +883,7 @@ function CreateListing() {
                       maxHeight: 600,
                       overflowY: 'auto',
                       '& .MuiImageListItem-root': {
-                        height: { xs: 200, sm: 250 } // Fixed height for images
+                        height: { xs: 200, sm: 250 }
                       }
                     }}
                     cols={{ xs: 1, sm: 2, md: 3 }}
@@ -917,6 +925,18 @@ function CreateListing() {
                       </ImageListItem>
                     ))}
                   </ImageList>
+                </Box>
+              )}
+              
+              {/* Show simple image count on mobile */}
+              {isMobile && formData.images.length > 0 && (
+                <Box sx={{ mt: 2 }}>
+                  <Typography variant="body1" color="primary">
+                    {formData.images.length} image{formData.images.length !== 1 ? 's' : ''} selected
+                  </Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    Preview disabled on mobile for better performance
+                  </Typography>
                 </Box>
               )}
             </Grid>

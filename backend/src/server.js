@@ -74,21 +74,19 @@ app.use(cors({
       return callback(null, true);
     }
 
-    // In production, allow all origins
-    if (process.env.NODE_ENV === 'production') {
-      console.log('Production mode: allowing all origins');
-      return callback(null, true);
-    }
-
-    // In development, check against allowedOrigins
     if (allowedOrigins.includes(origin)) {
       console.log('Origin explicitly allowed:', origin);
       return callback(null, true);
     }
 
-    // For any other origin, still allow in development
-    console.log('Allowing origin in development:', origin);
-    return callback(null, true);
+    // For production environment, allow all origins
+    if (process.env.NODE_ENV === 'production') {
+      console.log('Production mode: allowing origin:', origin);
+      return callback(null, true);
+    }
+
+    console.log('Origin not allowed:', origin);
+    return callback(new Error('Not allowed by CORS'));
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
@@ -117,7 +115,7 @@ app.use(cors({
     'Content-Length'
   ],
   exposedHeaders: ['set-cookie', 'Set-Cookie', 'Authorization'],
-  maxAge: 600, // Increase preflight cache to 10 minutes
+  maxAge: 600,
   preflightContinue: false,
   optionsSuccessStatus: 204
 }));
@@ -127,9 +125,9 @@ app.options('*', cors());
 
 // Add headers to all responses
 app.use((req, res, next) => {
-  // Allow all origins in production
-  if (process.env.NODE_ENV === 'production') {
-    res.header('Access-Control-Allow-Origin', req.headers.origin);
+  const origin = req.headers.origin;
+  if (process.env.NODE_ENV === 'production' || allowedOrigins.includes(origin)) {
+    res.header('Access-Control-Allow-Origin', origin);
   }
   
   res.header('Access-Control-Allow-Credentials', 'true');

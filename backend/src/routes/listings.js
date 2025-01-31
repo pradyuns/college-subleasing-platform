@@ -47,77 +47,45 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
     if (!req.files || req.files.length === 0) {
       throw new Error('At least one image is required');
     }
-    
-    const {
-      title,
-      description,
-      monthlyPrice,
-      nightlyPrice,
-      bedrooms,
-      bathrooms,
-      address,
-      college,
-      distanceFromCampus,
-      availableFrom,
-      availableTo,
-      allowShortTerm,
-      allowLongTerm,
-      minimumStay,
-      maximumStay,
-      amenities,
-      otherAmenities,
-      email,
-      phoneNumber
-    } = req.body;
 
     // Get the S3 URLs from the middleware
     const imageUrls = req.fileLocations;
 
-    console.log('Creating listing with images:', {
-      title,
-      imageUrls,
-      imageCount: imageUrls.length,
-      college
-    });
-
-    // Create the listing in the database
+    // Create the listing with all fields
     const listing = new Listing({
-      title,
-      description,
-      monthlyPrice: parseFloat(monthlyPrice) || 0,
-      nightlyPrice: parseFloat(nightlyPrice) || 0,
-      bedrooms: parseInt(bedrooms) || 0,
-      bathrooms: parseInt(bathrooms) || 0,
-      address,
-      college,
-      distanceFromCampus: parseFloat(distanceFromCampus) || 0,
-      images: imageUrls,
-      availableFrom: new Date(availableFrom),
-      availableTo: new Date(availableTo),
-      allowShortTerm: allowShortTerm === 'true',
-      allowLongTerm: allowLongTerm === 'true',
-      minimumStay: parseInt(minimumStay) || 1,
-      maximumStay: maximumStay ? parseInt(maximumStay) : null,
-      amenities: typeof amenities === 'string' ? JSON.parse(amenities) : amenities,
-      otherAmenities: typeof otherAmenities === 'string' ? JSON.parse(otherAmenities) : otherAmenities,
       owner: req.user._id,
-      email,
-      phoneNumber
+      title: req.body.title,
+      description: req.body.description,
+      monthlyPrice: req.body.monthlyPrice,
+      nightlyPrice: req.body.nightlyPrice,
+      bedrooms: req.body.bedrooms,
+      bathrooms: req.body.bathrooms,
+      address: req.body.address,
+      college: req.body.college,
+      distanceFromCampus: req.body.distanceFromCampus,
+      availableFrom: req.body.availableFrom,
+      availableTo: req.body.availableTo,
+      allowShortTerm: req.body.allowShortTerm === 'true',
+      allowLongTerm: req.body.allowLongTerm === 'true',
+      minimumStay: req.body.minimumStay,
+      maximumStay: req.body.maximumStay,
+      amenities: JSON.parse(req.body.amenities || '{}'),
+      otherAmenities: JSON.parse(req.body.otherAmenities || '[]'),
+      images: imageUrls,
+      email: req.body.email,
+      phoneNumber: req.body.phoneNumber
     });
 
-    console.log('Attempting to save listing with images:', {
-      imageUrls,
-      listingData: listing.toObject()
+    console.log('Creating listing with images:', {
+      title: listing.title,
+      imageUrls: listing.images,
+      imageCount: listing.images.length,
+      college: listing.college
     });
 
     await listing.save();
-    
-    console.log('Listing created successfully:', {
-      listingId: listing._id,
-      imageCount: listing.images.length,
-      images: listing.images
-    });
-    
+
+    // Send response with appropriate headers
     res.status(201).json({ 
       message: 'Listing created successfully', 
       listing: listing.toObject() 

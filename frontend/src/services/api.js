@@ -36,6 +36,21 @@ const api = axios.create({
 // Add request interceptor for debugging
 api.interceptors.request.use(
   config => {
+    // Get the token from localStorage
+    const user = localStorage.getItem('user');
+    const token = user ? JSON.parse(user).token : null;
+    
+    console.log('Request Authentication:', {
+      hasUser: !!user,
+      hasToken: !!token,
+      path: config.url
+    });
+
+    // Add token to headers if it exists
+    if (token) {
+      config.headers['Authorization'] = `Bearer ${token}`;
+    }
+
     // For multipart/form-data, don't set Content-Type header
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
@@ -43,9 +58,9 @@ api.interceptors.request.use(
       // Add mobile-specific headers and configuration
       if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
         config.headers['Accept'] = '*/*';
-        config.headers['Cache-Control'] = 'no-cache';
-        config.headers['Connection'] = 'keep-alive';
-        config.headers['Accept-Encoding'] = 'gzip, deflate, br';
+        // Remove unsafe headers
+        // config.headers['Connection'] = 'keep-alive';
+        // config.headers['Accept-Encoding'] = 'gzip, deflate, br';
         config.timeout = 600000; // 10 minutes for mobile uploads
         config.maxContentLength = 150 * 1024 * 1024; // 150MB for mobile
         config.maxBodyLength = 150 * 1024 * 1024; // 150MB for mobile
@@ -79,7 +94,8 @@ api.interceptors.request.use(
       headers: config.headers,
       timeout: config.timeout,
       maxContentLength: config.maxContentLength,
-      userAgent: navigator.userAgent
+      userAgent: navigator.userAgent,
+      hasAuthHeader: !!config.headers['Authorization']
     });
     
     return config;
@@ -113,11 +129,20 @@ api.interceptors.response.use(
       config: {
         url: error.config?.url,
         method: error.config?.method,
-        timeout: error.config?.timeout
+        timeout: error.config?.timeout,
+        hasAuthHeader: !!error.config?.headers?.['Authorization']
       }
     };
     
     console.error('API Error:', errorDetails);
+
+    // Handle authentication errors
+    if (error.response?.status === 401) {
+      console.error('Authentication error:', error.response.data);
+      // Clear user data if token is invalid
+      localStorage.removeItem('user');
+      throw new Error('Please sign in again to continue');
+    }
 
     // Handle network errors (common on mobile)
     if (!error.response) {

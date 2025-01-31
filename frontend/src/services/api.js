@@ -179,11 +179,19 @@ export const auth = {
         throw new Error('Invalid response from server');
       }
       
-      const user = {
+      // Save both user data and token
+      const userData = {
         ...response.data.user,
-        _id: response.data.user._id.toString()
+        _id: response.data.user._id.toString(),
+        token: response.data.token // Save the token with user data
       };
-      localStorage.setItem('user', JSON.stringify(user));
+      
+      console.log('Saving user data:', {
+        ...userData,
+        token: userData.token ? 'Token exists' : 'No token'
+      });
+      
+      localStorage.setItem('user', JSON.stringify(userData));
       return response.data;
     } catch (error) {
       console.error('Sign in error details:', {
@@ -209,11 +217,19 @@ export const auth = {
       console.log('Sign up response:', response.data);
       
       if (response.data.user) {
-        const user = {
+        // Save both user data and token after registration
+        const userData = {
           ...response.data.user,
-          _id: response.data.user._id.toString()
+          _id: response.data.user._id.toString(),
+          token: response.data.token // Save the token with user data
         };
-        localStorage.setItem('user', JSON.stringify(user));
+        
+        console.log('Saving user data after registration:', {
+          ...userData,
+          token: userData.token ? 'Token exists' : 'No token'
+        });
+        
+        localStorage.setItem('user', JSON.stringify(userData));
       }
       return response.data;
     } catch (error) {
@@ -229,14 +245,30 @@ export const auth = {
     try {
       await api.post('/api/auth/logout');
       localStorage.removeItem('user');
+      console.log('User signed out successfully');
     } catch (error) {
       console.error('Error during sign out:', error);
+      // Still remove user data even if logout request fails
+      localStorage.removeItem('user');
     }
   },
 
   getCurrentUser: () => {
-    const user = localStorage.getItem('user');
-    return user ? JSON.parse(user) : null;
+    try {
+      const userData = localStorage.getItem('user');
+      if (!userData) return null;
+      
+      const user = JSON.parse(userData);
+      console.log('Current user data:', {
+        ...user,
+        token: user.token ? 'Token exists' : 'No token'
+      });
+      
+      return user;
+    } catch (error) {
+      console.error('Error getting current user:', error);
+      return null;
+    }
   },
 };
 

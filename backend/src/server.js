@@ -63,40 +63,38 @@ const allowedOrigins = [
 
 console.log('Allowed Origins:', allowedOrigins);
 
+// CORS configuration with better error handling
 app.use(cors({
   origin: function(origin, callback) {
+    console.log('Incoming request origin:', origin);
+    
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) {
-      console.log('Request with no origin allowed (mobile)');
+      console.log('Request with no origin allowed');
       return callback(null, true);
     }
 
-    // Allow all origins in production
+    // In production, allow all origins
     if (process.env.NODE_ENV === 'production') {
-      console.log('Production mode: allowing origin:', origin);
+      console.log('Production mode: allowing all origins');
       return callback(null, true);
     }
 
-    // For development, check against allowed origins
-    if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
+    // In development, check against allowedOrigins
+    if (allowedOrigins.includes(origin)) {
+      console.log('Origin explicitly allowed:', origin);
       return callback(null, true);
     }
 
-    console.log('Origin allowed:', origin);
+    // For any other origin, still allow in development
+    console.log('Allowing origin in development:', origin);
     return callback(null, true);
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS', 'PATCH'],
-  allowedHeaders: [
-    'Content-Type', 
-    'Authorization', 
-    'X-Requested-With', 
-    'Accept', 
-    'Origin', 
-    'Cache-Control',
-    'Content-Length'
-  ],
-  exposedHeaders: ['set-cookie']
+  allowedHeaders: ['*'],
+  exposedHeaders: ['set-cookie'],
+  maxAge: 600 // Increase preflight cache to 10 minutes
 }));
 
 // Cookie parser middleware with custom options
@@ -127,21 +125,55 @@ app.use((req, res, next) => {
   next();
 });
 
-// Increase payload limit for image uploads
-app.use(express.json({ limit: '50mb' }));
-app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+// Increase payload limits for image uploads
+app.use(express.json({ limit: '150mb' }));
+app.use(express.urlencoded({ extended: true, limit: '150mb' }));
 
-// Add request logging middleware
+// Add request logging middleware with more details
 app.use((req, res, next) => {
   console.log('Incoming request:', {
+    timestamp: new Date().toISOString(),
     method: req.method,
     path: req.path,
     origin: req.headers.origin,
     userAgent: req.headers['user-agent'],
     contentLength: req.headers['content-length'],
-    contentType: req.headers['content-type']
+    contentType: req.headers['content-type'],
+    host: req.headers.host,
+    ip: req.ip,
+    protocol: req.protocol,
+    secure: req.secure
   });
+  
+  // Log response status
+  res.on('finish', () => {
+    console.log('Response sent:', {
+      path: req.path,
+      status: res.statusCode,
+      contentLength: res.get('Content-Length'),
+      timing: Date.now() - req._startTime
+    });
+  });
+  
+  req._startTime = Date.now();
   next();
+});
+
+// Add error handling middleware specifically for CORS errors
+app.use((err, req, res, next) => {
+  if (err.name === 'CORSError') {
+    console.error('CORS Error:', {
+      message: err.message,
+      origin: req.headers.origin,
+      method: req.method
+    });
+    return res.status(403).json({
+      error: 'CORS error',
+      message: 'Cross-Origin Request Blocked',
+      details: err.message
+    });
+  }
+  next(err);
 });
 
 // Initialize OpenAI with configuration

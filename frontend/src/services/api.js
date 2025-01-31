@@ -234,19 +234,133 @@ export const listings = {
   
   createListing: async (listingData) => {
     try {
-      console.log('Creating listing with data:', listingData instanceof FormData ? 'FormData' : listingData);
-      const response = await api.post('/api/listings', listingData);
-      console.log('Create listing response:', response.data);
+      // Detailed logging of the request data
+      console.log('=== Starting Listing Creation ===');
+      console.log('Device Info:', {
+        userAgent: navigator.userAgent,
+        platform: navigator.platform,
+        vendor: navigator.vendor,
+        connection: navigator.connection ? {
+          type: navigator.connection.effectiveType,
+          downlink: navigator.connection.downlink,
+          rtt: navigator.connection.rtt
+        } : 'Not available'
+      });
+
+      // Log FormData contents
+      if (listingData instanceof FormData) {
+        console.log('FormData Contents:');
+        for (const [key, value] of listingData.entries()) {
+          if (value instanceof File) {
+            console.log(`File - ${key}:`, {
+              name: value.name,
+              type: value.type,
+              size: `${(value.size / (1024 * 1024)).toFixed(2)}MB`,
+              lastModified: new Date(value.lastModified).toISOString()
+            });
+          } else {
+            console.log(`Field - ${key}:`, value);
+          }
+        }
+      }
+
+      // Pre-request validation
+      if (listingData instanceof FormData) {
+        const images = Array.from(listingData.getAll('images'));
+        console.log('Image Validation:', {
+          count: images.length,
+          totalSize: images.reduce((sum, img) => sum + img.size, 0) / (1024 * 1024),
+          types: images.map(img => img.type),
+          names: images.map(img => img.name)
+        });
+      }
+
+      console.log('Making API request to:', `${baseURL}/api/listings`);
+      
+      // Make the request with detailed tracking
+      const response = await api.post('/api/listings', listingData, {
+        onUploadProgress: (progressEvent) => {
+          const percentCompleted = Math.round((progressEvent.loaded * 100) / progressEvent.total);
+          console.log('Upload Progress:', {
+            loaded: `${(progressEvent.loaded / (1024 * 1024)).toFixed(2)}MB`,
+            total: `${(progressEvent.total / (1024 * 1024)).toFixed(2)}MB`,
+            percent: `${percentCompleted}%`
+          });
+        }
+      });
+
+      console.log('Response received:', {
+        status: response.status,
+        statusText: response.statusText,
+        headers: response.headers,
+        data: response.data
+      });
+
       if (response.data.listing) {
+        console.log('Listing created successfully:', response.data.listing);
         return response.data;
       }
-      throw new Error('Invalid response format from server');
+
+      console.error('Invalid response format:', response.data);
+      throw new Error('Server response missing listing data');
+
     } catch (error) {
-      console.error('Error creating listing:', error);
-      if (error.response?.data?.message) {
-        throw new Error(error.response.data.message);
+      console.error('=== Listing Creation Error ===');
+      console.error('Error Type:', error.constructor.name);
+      console.error('Error Message:', error.message);
+      console.error('Stack Trace:', error.stack);
+
+      // Network error details
+      if (error.isAxiosError) {
+        console.error('Axios Error Details:', {
+          config: {
+            url: error.config?.url,
+            method: error.config?.method,
+            headers: error.config?.headers,
+            timeout: error.config?.timeout,
+            baseURL: error.config?.baseURL
+          },
+          response: error.response ? {
+            status: error.response.status,
+            statusText: error.response.statusText,
+            headers: error.response.headers,
+            data: error.response.data
+          } : 'No response received',
+          request: error.request ? {
+            responseURL: error.request.responseURL,
+            status: error.request.status,
+            statusText: error.request.statusText,
+            responseType: error.request.responseType
+          } : 'No request made'
+        });
       }
-      throw new Error('Failed to create listing. Please try again.');
+
+      // Throw a more descriptive error
+      if (!error.response) {
+        throw new Error(`Network error: ${error.message}\nPlease check your connection and try again. If on cellular, try WiFi.`);
+      }
+
+      if (error.response?.status === 413) {
+        throw new Error('The images are too large. Please try uploading smaller or fewer images.');
+      }
+
+      if (error.response?.status === 415) {
+        throw new Error('Invalid file type. Please make sure all files are valid images.');
+      }
+
+      if (error.response?.status === 400) {
+        throw new Error(`Bad request: ${error.response.data.message || 'Please check all fields and try again'}`);
+      }
+
+      if (error.response?.status === 500) {
+        throw new Error(`Server error (${error.response.status}): ${error.response.data.message || 'Please try again in a few minutes'}`);
+      }
+
+      if (error.response?.data?.message) {
+        throw new Error(`Server error: ${error.response.data.message}`);
+      }
+
+      throw new Error(`Upload failed (${error.message}). Please try again or contact support if the problem persists.`);
     }
   },
   

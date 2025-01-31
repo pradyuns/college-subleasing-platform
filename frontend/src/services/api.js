@@ -2,13 +2,12 @@ import axios from 'axios';
 
 // Get the base URL from environment variable or use a fallback for development
 const getBaseURL = () => {
-  // For development on mobile devices, use the local network IP
-  if (process.env.NODE_ENV === 'development') {
-    // Use the environment variable if set, otherwise fallback to localhost
-    return import.meta.env.VITE_API_URL || 'http://localhost:3000';
-  }
   // For production, use the production API URL
-  return import.meta.env.VITE_API_URL;
+  if (process.env.NODE_ENV === 'production') {
+    return 'https://college-housing-backend.onrender.com';
+  }
+  // For development, use the environment variable if set, otherwise fallback to localhost
+  return import.meta.env.VITE_API_URL || 'http://localhost:3000';
 };
 
 const baseURL = getBaseURL();
@@ -18,7 +17,8 @@ console.log('API Configuration:', {
   baseURL,
   environment: process.env.NODE_ENV,
   isDevelopment: process.env.NODE_ENV === 'development',
-  isProduction: process.env.NODE_ENV === 'production'
+  isProduction: process.env.NODE_ENV === 'production',
+  userAgent: navigator.userAgent
 });
 
 const api = axios.create({
@@ -27,7 +27,9 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
   withCredentials: true,
-  timeout: 30000, // 30 second timeout
+  timeout: 120000, // 2 minute timeout for mobile uploads
+  maxContentLength: 50 * 1024 * 1024, // 50MB max content length
+  maxBodyLength: 50 * 1024 * 1024, // 50MB max body length
 });
 
 // Add request interceptor for debugging
@@ -36,6 +38,14 @@ api.interceptors.request.use(
     // For multipart/form-data, don't set Content-Type header
     if (config.data instanceof FormData) {
       delete config.headers['Content-Type'];
+      
+      // Add mobile-specific headers
+      if (/iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+        config.headers['Accept'] = '*/*';
+        config.headers['Cache-Control'] = 'no-cache';
+        // Increase timeout for mobile uploads
+        config.timeout = 180000; // 3 minutes
+      }
     }
     
     // Log full request details
@@ -45,7 +55,8 @@ api.interceptors.request.use(
       headers: config.headers,
       data: config.data instanceof FormData 
         ? 'FormData: ' + Array.from(config.data.entries()).map(([key]) => key).join(', ')
-        : config.data
+        : config.data,
+      userAgent: navigator.userAgent
     });
     
     return config;
@@ -79,23 +90,31 @@ api.interceptors.response.use(
         baseURL: error.config?.baseURL,
         timeout: error.config?.timeout,
         headers: error.config?.headers
-      },
-      stack: error.stack
+      }
     };
     
     console.error('API Error:', errorDetails);
-    
-    // Check for network errors (common on mobile)
+
+    // Handle network errors (common on mobile)
     if (!error.response) {
-      throw new Error('Network error: Please check your internet connection and try again');
+      const isMobileSafari = /iPhone|iPad|iPod/i.test(navigator.userAgent) && /WebKit/i.test(navigator.userAgent);
+      if (isMobileSafari) {
+        throw new Error('The request could not be completed. Please check your connection and try again. If the problem persists, try using a smaller image or fewer images.');
+      } else {
+        throw new Error('Network error: Please check your internet connection and try again');
+      }
     }
     
-    // Check for timeout
+    // Handle timeout specifically for mobile
     if (error.code === 'ECONNABORTED') {
-      throw new Error('Request timed out. Please try again');
+      throw new Error('The upload is taking too long. Please try with smaller images or fewer images.');
+    }
+
+    if (error.response?.data?.message) {
+      throw new Error(error.response.data.message);
     }
     
-    return Promise.reject(error);
+    throw new Error('Failed to complete the request. Please try again.');
   }
 );
 

@@ -67,15 +67,21 @@ app.use(cors({
   origin: function(origin, callback) {
     // Allow requests with no origin (like mobile apps or curl requests)
     if (!origin) {
-      console.log('Request with no origin allowed');
+      console.log('Request with no origin allowed (mobile)');
       return callback(null, true);
     }
-    
-    if (allowedOrigins.indexOf(origin) === -1) {
-      console.log('Origin rejected:', origin);
-      var msg = 'The CORS policy for this site does not allow access from the specified Origin.';
-      return callback(new Error(msg), false);
+
+    // Allow all origins in production
+    if (process.env.NODE_ENV === 'production') {
+      console.log('Production mode: allowing origin:', origin);
+      return callback(null, true);
     }
+
+    // For development, check against allowed origins
+    if (allowedOrigins.indexOf(origin) !== -1 || !origin) {
+      return callback(null, true);
+    }
+
     console.log('Origin allowed:', origin);
     return callback(null, true);
   },
@@ -87,7 +93,8 @@ app.use(cors({
     'X-Requested-With', 
     'Accept', 
     'Origin', 
-    'Cookie'
+    'Cache-Control',
+    'Content-Length'
   ],
   exposedHeaders: ['set-cookie']
 }));
@@ -120,7 +127,22 @@ app.use((req, res, next) => {
   next();
 });
 
-app.use(express.json());
+// Increase payload limit for image uploads
+app.use(express.json({ limit: '50mb' }));
+app.use(express.urlencoded({ extended: true, limit: '50mb' }));
+
+// Add request logging middleware
+app.use((req, res, next) => {
+  console.log('Incoming request:', {
+    method: req.method,
+    path: req.path,
+    origin: req.headers.origin,
+    userAgent: req.headers['user-agent'],
+    contentLength: req.headers['content-length'],
+    contentType: req.headers['content-type']
+  });
+  next();
+});
 
 // Initialize OpenAI with configuration
 const openai = new OpenAI({

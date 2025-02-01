@@ -134,8 +134,8 @@ api.interceptors.response.use(
     
     console.error('API Error:', errorDetails);
 
-    // Handle authentication errors
-    if (error.response?.status === 401) {
+    // Handle authentication errors - but only for non-auth endpoints
+    if (error.response?.status === 401 && !error.config.url.includes('/api/auth/')) {
       console.error('Authentication error:', error.response.data);
       // Clear user data if token is invalid
       localStorage.removeItem('user');
@@ -204,9 +204,6 @@ export const auth = {
       console.error('Sign in error:', error);
       localStorage.removeItem('user'); // Clear any partial data
       document.cookie = 'token=; path=/; expires=Thu, 01 Jan 1970 00:00:01 GMT;';
-      if (error.response?.status === 401) {
-        throw new Error('Invalid email or password');
-      }
       throw error;
     }
   },
@@ -231,9 +228,11 @@ export const auth = {
         throw new Error('This email is already registered. Please try signing in instead.');
       } else if (error.response?.status === 400) {
         throw new Error(error.response.data.message || 'Invalid registration data. Please check your information.');
+      } else if (error.response?.status === 401) {
+        throw new Error('Invalid email or password');
       }
       
-      throw error;
+      throw new Error(error.response?.data?.message || 'Registration failed. Please try again.');
     }
   },
 

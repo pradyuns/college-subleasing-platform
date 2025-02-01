@@ -104,7 +104,7 @@ const SignUp = () => {
       }
 
       const response = await auth.signUp(data);
-      setSuccess('Account created successfully! Please sign in with your credentials.');
+      setSuccess('Account created successfully! Redirecting to sign in...');
       
       // Clear form data
       setFormData({
@@ -116,13 +116,31 @@ const SignUp = () => {
       });
       setPreviewUrl('');
       
-      // Redirect to sign in page after 3 seconds
+      // Redirect to sign in page after 2 seconds
       setTimeout(() => {
-        navigate('/signin');
-      }, 3000);
+        navigate('/signin', { 
+          state: { 
+            email: data.get('email'),
+            message: 'Registration successful! Please sign in with your credentials.' 
+          }
+        });
+      }, 2000);
     } catch (err) {
       console.error('Sign up error:', err);
-      setError(err.message || 'Failed to create account. Please try again.');
+      if (err.message.includes('already registered')) {
+        setError('This email is already registered. Please try signing in instead.');
+        // Redirect to sign in after 2 seconds
+        setTimeout(() => {
+          navigate('/signin', { 
+            state: { 
+              email: formData.email,
+              message: 'This email is already registered. Please sign in instead.' 
+            }
+          });
+        }, 2000);
+      } else {
+        setError(err.message || 'Failed to create account. Please try again.');
+      }
     } finally {
       setIsLoading(false);
     }

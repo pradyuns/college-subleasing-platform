@@ -35,31 +35,6 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
     });
   };
 
-  const getActiveAmenities = () => {
-    const activeAmenities = [];
-    
-    // Handle standard amenities
-    if (listing.amenities) {
-      for (const [key, value] of Object.entries(listing.amenities)) {
-        if (value === true) {
-          // Convert key to display format (e.g., "in_unit_laundry" -> "In Unit Laundry")
-          const displayName = key
-            .split('_')
-            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(' ');
-          activeAmenities.push(displayName);
-        }
-      }
-    }
-    
-    // Add other amenities if they exist
-    if (listing.otherAmenities && Array.isArray(listing.otherAmenities)) {
-      activeAmenities.push(...listing.otherAmenities);
-    }
-    
-    return activeAmenities;
-  };
-
   const handleImageClick = (image) => {
     setSelectedImage(image);
   };
@@ -227,60 +202,22 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
               </Box>
             </Grid>
 
-            {/* Amenities */}
-            <Grid item xs={12}>
-              <Typography variant="h6" gutterBottom>
-                Amenities
-              </Typography>
-              <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
-                {getActiveAmenities().map((amenity, index) => (
-                  <Chip 
-                    key={index} 
-                    label={amenity}
-                    variant="outlined"
-                    color="primary"
-                  />
-                ))}
-              </Box>
-            </Grid>
-
-            {/* Gender Preference */}
-            <Grid item xs={12}>
-              <Typography variant="h6" gutterBottom>
-                Gender Preference
-              </Typography>
-              <Chip
-                label={
-                  listing.genderPreference === 'any'
-                    ? 'Open to All Genders'
-                    : listing.genderPreference === 'male'
-                    ? 'Male Tenants Only'
-                    : 'Female Tenants Only'
-                }
-                color={listing.genderPreference === 'any' ? 'default' : 'primary'}
-                variant="outlined"
-              />
-            </Grid>
-
             {/* Contact Information */}
             <Grid item xs={12}>
-              <Divider sx={{ my: 2 }} />
               <Typography variant="h6" gutterBottom>
                 Contact Information
               </Typography>
-              <Box sx={{ display: 'flex', gap: 2, flexDirection: 'column' }}>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <EmailIcon color="action" />
-                  <Typography variant="body1">
-                    {listing.email}
-                  </Typography>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <PhoneIcon color="action" />
-                  <Typography variant="body1">
-                    {listing.phoneNumber}
-                  </Typography>
-                </Box>
+              <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap' }}>
+                <Chip
+                  icon={<EmailIcon />}
+                  label={listing.email}
+                  variant="outlined"
+                />
+                <Chip
+                  icon={<PhoneIcon />}
+                  label={listing.phoneNumber}
+                  variant="outlined"
+                />
               </Box>
             </Grid>
           </Grid>
@@ -289,37 +226,43 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
 
       {/* Enlarged Image Dialog */}
       <Dialog
-        open={Boolean(selectedImage)}
+        open={!!selectedImage}
         onClose={handleCloseEnlargedImage}
         maxWidth="lg"
         PaperProps={{
           sx: {
             borderRadius: 2,
             bgcolor: 'background.paper',
-            maxHeight: '90vh'
+            position: 'relative'
           }
         }}
       >
-        <DialogContent sx={{ p: 0, overflow: 'hidden' }}>
-          {selectedImage && (
-            <Box
-              component="img"
-              src={selectedImage}
-              alt="Enlarged property image"
-              sx={{
-                width: '100%',
-                height: 'auto',
-                maxHeight: '80vh',
-                objectFit: 'contain'
-              }}
-            />
-          )}
-        </DialogContent>
-        <DialogActions sx={{ justifyContent: 'center', p: 2 }}>
-          <Button onClick={handleCloseEnlargedImage} variant="contained">
-            Close
-          </Button>
-        </DialogActions>
+        <IconButton
+          aria-label="close"
+          onClick={handleCloseEnlargedImage}
+          sx={{
+            position: 'absolute',
+            right: 8,
+            top: 8,
+            color: 'white',
+            bgcolor: 'rgba(0, 0, 0, 0.5)',
+            '&:hover': {
+              bgcolor: 'rgba(0, 0, 0, 0.7)',
+            }
+          }}
+        >
+          <CloseIcon />
+        </IconButton>
+        <Box
+          component="img"
+          src={selectedImage}
+          alt="Enlarged property image"
+          sx={{
+            maxWidth: '100%',
+            maxHeight: '90vh',
+            objectFit: 'contain'
+          }}
+        />
       </Dialog>
     </>
   );

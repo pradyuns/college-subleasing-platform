@@ -37,11 +37,26 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
 
   const getActiveAmenities = () => {
     const activeAmenities = [];
-    for (const [key, value] of Object.entries(listing.amenities)) {
-      if (value) {
-        activeAmenities.push(key.replace(/_/g, ' '));
+    
+    // Handle standard amenities
+    if (listing.amenities) {
+      for (const [key, value] of Object.entries(listing.amenities)) {
+        if (value === true) {
+          // Convert key to display format (e.g., "in_unit_laundry" -> "In Unit Laundry")
+          const displayName = key
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+          activeAmenities.push(displayName);
+        }
       }
     }
+    
+    // Add other amenities if they exist
+    if (listing.otherAmenities && Array.isArray(listing.otherAmenities)) {
+      activeAmenities.push(...listing.otherAmenities);
+    }
+    
     return activeAmenities;
   };
 
@@ -221,13 +236,6 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
                 {getActiveAmenities().map((amenity, index) => (
                   <Chip 
                     key={index} 
-                    label={amenity.charAt(0).toUpperCase() + amenity.slice(1)} 
-                    variant="outlined" 
-                  />
-                ))}
-                {listing.otherAmenities && listing.otherAmenities.map((amenity, index) => (
-                  <Chip
-                    key={`custom-${index}`}
                     label={amenity}
                     variant="outlined"
                     color="primary"

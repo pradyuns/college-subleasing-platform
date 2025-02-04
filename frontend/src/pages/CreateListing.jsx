@@ -54,6 +54,7 @@ const amenitiesList = {
 function CreateListing() {
   const navigate = useNavigate();
   const [isMobile] = useState(() => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent));
+  const [isLoading, setIsLoading] = useState(false);
   const [formData, setFormData] = useState({
     title: '',
     description: '',
@@ -87,6 +88,7 @@ function CreateListing() {
 
   const handleChange = (e) => {
     const { name, value } = e.target;
+    console.log(`Handling change for ${name}:`, value);
     setFormData(prev => ({
       ...prev,
       [name]: value
@@ -346,7 +348,8 @@ function CreateListing() {
       // Handle amenities and gender preference
       data.append('amenities', JSON.stringify(formData.amenities));
       data.append('otherAmenities', JSON.stringify(formData.otherAmenities));
-      data.append('genderPreference', formData.genderPreference);
+      const genderPreference = formData.genderPreference || 'any';
+      data.append('genderPreference', genderPreference);
 
       // Handle images
       formData.images.forEach((image) => {
@@ -354,9 +357,9 @@ function CreateListing() {
       });
 
       console.log('Submitting listing with data:', {
+        genderPreference,
         amenities: formData.amenities,
         otherAmenities: formData.otherAmenities,
-        genderPreference: formData.genderPreference
       });
 
       const response = await listings.createListing(data);

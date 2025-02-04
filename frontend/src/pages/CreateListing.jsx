@@ -305,51 +305,42 @@ function CreateListing() {
 
     setIsLoading(true);
     setSubmitError('');
-    setShowSuccess(false);
 
     try {
       const data = new FormData();
 
-      // Add all the basic fields
-      data.append('title', formData.title.trim());
-      data.append('description', formData.description.trim());
+      // Add basic fields
+      data.append('title', formData.title);
+      data.append('description', formData.description);
       data.append('monthlyPrice', formData.monthlyPrice);
       data.append('bedrooms', formData.bedrooms);
       data.append('bathrooms', formData.bathrooms);
-      data.append('address', formData.address.trim());
+      data.append('address', formData.address);
       data.append('college', formData.college);
       data.append('distanceFromCampus', formData.distanceFromCampus);
-      data.append('email', formData.email.trim());
-      data.append('phoneNumber', formData.phoneNumber.trim());
+      data.append('availableFrom', formData.availableFrom.toISOString());
+      data.append('availableTo', formData.availableTo.toISOString());
+      data.append('allowShortTerm', formData.allowShortTerm);
+      data.append('allowLongTerm', formData.allowLongTerm);
+      data.append('minimumStay', formData.minimumStay || '1');
+      data.append('email', formData.email);
+      data.append('phoneNumber', formData.phoneNumber);
 
-      // Handle dates
-      if (formData.availableFrom) {
-        data.append('availableFrom', formData.availableFrom.toISOString());
-      }
-      if (formData.availableTo) {
-        data.append('availableTo', formData.availableTo.toISOString());
-      }
-
-      // Handle boolean fields
-      data.append('allowShortTerm', String(formData.allowShortTerm));
-      data.append('allowLongTerm', String(formData.allowLongTerm));
-
-      // Handle optional fields
       if (formData.nightlyPrice) {
         data.append('nightlyPrice', formData.nightlyPrice);
-      }
-      if (formData.minimumStay) {
-        data.append('minimumStay', formData.minimumStay);
       }
       if (formData.maximumStay) {
         data.append('maximumStay', formData.maximumStay);
       }
 
       // Handle amenities and gender preference
-      data.append('amenities', JSON.stringify(formData.amenities));
+      const amenitiesObj = {};
+      Object.keys(amenitiesList).forEach(key => {
+        amenitiesObj[key] = formData.amenities[key] || false;
+      });
+      data.append('amenities', JSON.stringify(amenitiesObj));
       data.append('otherAmenities', JSON.stringify(formData.otherAmenities));
-      const genderPreference = formData.genderPreference || 'any';
-      data.append('genderPreference', genderPreference);
+      data.append('genderPreference', formData.genderPreference || 'any');
 
       // Handle images
       formData.images.forEach((image) => {
@@ -357,8 +348,8 @@ function CreateListing() {
       });
 
       console.log('Submitting listing with data:', {
-        genderPreference,
-        amenities: formData.amenities,
+        genderPreference: formData.genderPreference,
+        amenities: amenitiesObj,
         otherAmenities: formData.otherAmenities,
       });
 

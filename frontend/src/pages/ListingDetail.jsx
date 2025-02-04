@@ -22,6 +22,22 @@ import PhoneIcon from '@mui/icons-material/Phone';
 import CalendarTodayIcon from '@mui/icons-material/CalendarToday';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
 
+const amenitiesMapping = {
+  wifi: 'WiFi',
+  parking: 'Parking',
+  laundry: 'In-unit Laundry',
+  ac: 'Air Conditioning',
+  heating: 'Heating',
+  gym: 'Gym Access',
+  pool: 'Pool Access',
+  furnished: 'Furnished',
+  dishwasher: 'Dishwasher',
+  security: 'Security System',
+  pets_allowed: 'Pets Allowed',
+  balcony: 'Balcony/Patio',
+  study_room: 'Study Room'
+};
+
 const ListingDetail = ({ open, onClose, listing, onDelete }) => {
   const [selectedImage, setSelectedImage] = useState(null);
 
@@ -43,18 +59,19 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
     if (listing.amenities) {
       Object.entries(listing.amenities).forEach(([key, value]) => {
         if (value === true) {
-          // Convert snake_case to Title Case (e.g., "in_unit_laundry" -> "In Unit Laundry")
-          const displayName = key
+          const displayName = amenitiesMapping[key] || key
             .split('_')
             .map(word => word.charAt(0).toUpperCase() + word.slice(1))
             .join(' ');
-          standardAmenities.push(displayName);
+          if (displayName) {
+            standardAmenities.push(displayName);
+          }
         }
       });
     }
 
     return {
-      standardAmenities,
+      standardAmenities: standardAmenities.filter(Boolean), // Remove any undefined values
       customAmenities
     };
   };
@@ -286,13 +303,13 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Chip
                   label={
-                    listing.genderPreference === 'any'
+                    !listing.genderPreference || listing.genderPreference === 'any'
                       ? 'Open to All Genders'
                       : listing.genderPreference === 'male'
                       ? 'Male Tenants Only'
                       : 'Female Tenants Only'
                   }
-                  color={listing.genderPreference === 'any' ? 'default' : 'primary'}
+                  color={!listing.genderPreference || listing.genderPreference === 'any' ? 'default' : 'primary'}
                   variant="outlined"
                   sx={{ 
                     borderWidth: 2,

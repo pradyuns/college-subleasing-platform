@@ -35,6 +35,30 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
     });
   };
 
+  const getAmenitiesDisplay = () => {
+    const standardAmenities = [];
+    const customAmenities = listing.otherAmenities || [];
+
+    // Process standard amenities
+    if (listing.amenities) {
+      Object.entries(listing.amenities).forEach(([key, value]) => {
+        if (value === true) {
+          // Convert snake_case to Title Case (e.g., "in_unit_laundry" -> "In Unit Laundry")
+          const displayName = key
+            .split('_')
+            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+            .join(' ');
+          standardAmenities.push(displayName);
+        }
+      });
+    }
+
+    return {
+      standardAmenities,
+      customAmenities
+    };
+  };
+
   const handleImageClick = (image) => {
     setSelectedImage(image);
   };
@@ -42,6 +66,8 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
   const handleCloseEnlargedImage = () => {
     setSelectedImage(null);
   };
+
+  const { standardAmenities, customAmenities } = getAmenitiesDisplay();
 
   return (
     <>
@@ -199,6 +225,80 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
                 {listing.maximumStay && (
                   <Chip label={`Maximum stay: ${listing.maximumStay} days`} variant="outlined" />
                 )}
+              </Box>
+            </Grid>
+
+            {/* Amenities Section */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Amenities
+              </Typography>
+              {standardAmenities.length > 0 && (
+                <>
+                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                    Standard Amenities
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
+                    {standardAmenities.map((amenity, index) => (
+                      <Chip
+                        key={`standard-${index}`}
+                        label={amenity}
+                        variant="outlined"
+                        color="primary"
+                        size="small"
+                      />
+                    ))}
+                  </Box>
+                </>
+              )}
+              {customAmenities.length > 0 && (
+                <>
+                  <Typography variant="subtitle2" color="text.secondary" gutterBottom>
+                    Additional Amenities
+                  </Typography>
+                  <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap' }}>
+                    {customAmenities.map((amenity, index) => (
+                      <Chip
+                        key={`custom-${index}`}
+                        label={amenity}
+                        variant="outlined"
+                        color="secondary"
+                        size="small"
+                      />
+                    ))}
+                  </Box>
+                </>
+              )}
+              {standardAmenities.length === 0 && customAmenities.length === 0 && (
+                <Typography variant="body2" color="text.secondary">
+                  No amenities listed
+                </Typography>
+              )}
+            </Grid>
+
+            {/* Gender Preference Section */}
+            <Grid item xs={12}>
+              <Divider sx={{ my: 2 }} />
+              <Typography variant="h6" gutterBottom>
+                Gender Preference
+              </Typography>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <Chip
+                  label={
+                    listing.genderPreference === 'any'
+                      ? 'Open to All Genders'
+                      : listing.genderPreference === 'male'
+                      ? 'Male Tenants Only'
+                      : 'Female Tenants Only'
+                  }
+                  color={listing.genderPreference === 'any' ? 'default' : 'primary'}
+                  variant="outlined"
+                  sx={{ 
+                    borderWidth: 2,
+                    fontWeight: 'medium'
+                  }}
+                />
               </Box>
             </Grid>
 

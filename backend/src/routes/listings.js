@@ -76,6 +76,22 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
     // Get the S3 URLs from the middleware
     const imageUrls = req.fileLocations;
 
+    // Parse amenities and other amenities from the request body
+    let amenities = {};
+    let otherAmenities = [];
+    
+    try {
+      amenities = JSON.parse(req.body.amenities || '{}');
+      otherAmenities = JSON.parse(req.body.otherAmenities || '[]');
+    } catch (error) {
+      console.error('Error parsing amenities:', error);
+      amenities = {};
+      otherAmenities = [];
+    }
+
+    // Ensure gender preference is set correctly
+    const genderPreference = req.body.genderPreference || 'any';
+
     // Create the listing with all fields
     const listing = new Listing({
       owner: req.user._id,
@@ -94,18 +110,19 @@ router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
       allowLongTerm: req.body.allowLongTerm === 'true',
       minimumStay: req.body.minimumStay,
       maximumStay: req.body.maximumStay,
-      amenities: JSON.parse(req.body.amenities || '{}'),
-      otherAmenities: JSON.parse(req.body.otherAmenities || '[]'),
+      amenities: amenities,
+      otherAmenities: otherAmenities,
+      genderPreference: genderPreference,
       images: imageUrls,
       email: req.body.email,
       phoneNumber: req.body.phoneNumber
     });
 
-    console.log('Creating listing with images:', {
-      title: listing.title,
-      imageUrls: listing.images,
-      imageCount: listing.images.length,
-      college: listing.college
+    console.log('Creating listing with data:', {
+      amenities,
+      otherAmenities,
+      genderPreference,
+      images: imageUrls.length
     });
 
     await listing.save();

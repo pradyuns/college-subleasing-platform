@@ -299,147 +299,82 @@ function CreateListing() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!validateForm()) return;
+
+    setIsLoading(true);
     setSubmitError('');
-    setSnackbarMessage('');
+    setShowSuccess(false);
 
     try {
-      // Validate form before submission
-      if (!validateForm()) {
-        setSubmitError('Please fill in all required fields correctly');
-        // Find first error and scroll to it
-        const firstErrorField = Object.keys(errors)[0];
-        const errorElement = document.querySelector(`[name="${firstErrorField}"]`);
-        if (errorElement) {
-          errorElement.scrollIntoView({ behavior: 'smooth', block: 'center' });
-        }
-        return;
-      }
-
-      // Show loading state
-      setSnackbarMessage('Creating listing...');
-      setSnackbarOpen(true);
-
       const data = new FormData();
 
-      // Log form data for debugging
-      console.log('Form Data before submission:', {
-        ...formData,
-        images: `${formData.images.length} images selected`
-      });
-      
-      // Required fields validation with detailed error messages
-      const requiredFields = [
-        { name: 'title', label: 'Title' },
-        { name: 'description', label: 'Description' },
-        { name: 'monthlyPrice', label: 'Monthly Price' },
-        { name: 'bedrooms', label: 'Bedrooms' },
-        { name: 'bathrooms', label: 'Bathrooms' },
-        { name: 'address', label: 'Address' },
-        { name: 'college', label: 'College' },
-        { name: 'distanceFromCampus', label: 'Distance from Campus' },
-        { name: 'email', label: 'Email' },
-        { name: 'phoneNumber', label: 'Phone Number' }
-      ];
+      // Add all the basic fields
+      data.append('title', formData.title.trim());
+      data.append('description', formData.description.trim());
+      data.append('monthlyPrice', formData.monthlyPrice);
+      data.append('bedrooms', formData.bedrooms);
+      data.append('bathrooms', formData.bathrooms);
+      data.append('address', formData.address.trim());
+      data.append('college', formData.college);
+      data.append('distanceFromCampus', formData.distanceFromCampus);
+      data.append('email', formData.email.trim());
+      data.append('phoneNumber', formData.phoneNumber.trim());
 
-      for (const field of requiredFields) {
-        const value = formData[field.name];
-        if (!value || (typeof value === 'string' && !value.trim())) {
-          throw new Error(`${field.label} is required`);
-        }
-        // Convert numbers to strings and trim strings
-        data.append(field.name, typeof value === 'string' ? value.trim() : String(value));
-      }
-
-      // Handle dates with timezone consideration
+      // Handle dates
       if (formData.availableFrom) {
-        const fromDate = new Date(formData.availableFrom).toISOString();
-        data.append('availableFrom', fromDate);
-        console.log('Available From:', fromDate);
+        data.append('availableFrom', formData.availableFrom.toISOString());
       }
       if (formData.availableTo) {
-        const toDate = new Date(formData.availableTo).toISOString();
-        data.append('availableTo', toDate);
-        console.log('Available To:', toDate);
+        data.append('availableTo', formData.availableTo.toISOString());
       }
 
       // Handle boolean fields
-      data.append('allowShortTerm', String(Boolean(formData.allowShortTerm)));
-      data.append('allowLongTerm', String(Boolean(formData.allowLongTerm)));
+      data.append('allowShortTerm', String(formData.allowShortTerm));
+      data.append('allowLongTerm', String(formData.allowLongTerm));
 
-      // Handle optional fields with type conversion
+      // Handle optional fields
       if (formData.nightlyPrice) {
-        data.append('nightlyPrice', String(formData.nightlyPrice));
+        data.append('nightlyPrice', formData.nightlyPrice);
       }
       if (formData.minimumStay) {
-        data.append('minimumStay', String(formData.minimumStay));
+        data.append('minimumStay', formData.minimumStay);
       }
       if (formData.maximumStay) {
-        data.append('maximumStay', String(formData.maximumStay));
+        data.append('maximumStay', formData.maximumStay);
       }
 
-      // Handle amenities and preferences
-      data.append('amenities', JSON.stringify(formData.amenities || {}));
-      data.append('otherAmenities', JSON.stringify(formData.otherAmenities || []));
-      data.append('genderPreference', formData.genderPreference || 'any');
+      // Handle amenities and gender preference
+      data.append('amenities', JSON.stringify(formData.amenities));
+      data.append('otherAmenities', JSON.stringify(formData.otherAmenities));
+      data.append('genderPreference', formData.genderPreference);
 
-      // Handle images with validation
-      if (!formData.images || formData.images.length === 0) {
-        throw new Error('Please upload at least one image');
-      }
-
-      // Log image data before upload
-      console.log('Images to upload:', formData.images.map(img => ({
-        name: img.name,
-        type: img.type,
-        size: img.size
-      })));
-      
-      // Process and validate each image before appending
-      for (let i = 0; i < formData.images.length; i++) {
-        const image = formData.images[i];
-        if (!(image instanceof File)) {
-          console.error(`Invalid image at index ${i}:`, image);
-          throw new Error('One or more selected images are invalid. Please try uploading them again.');
-        }
-        
-        // Validate image type
-        if (!image.type.startsWith('image/')) {
-          throw new Error(`File "${image.name}" is not a valid image`);
-        }
-        
-        // Append valid image
+      // Handle images
+      formData.images.forEach((image) => {
         data.append('images', image);
-        console.log(`Appending image ${i + 1}:`, {
-          name: image.name,
-          type: image.type,
-          size: image.size
-        });
-      }
+      });
 
-      // Log final FormData for debugging
-      console.log('Final FormData entries:', Array.from(data.entries()).map(([key, value]) => {
-        if (value instanceof File) {
-          return [key, `File: ${value.name} (${value.type}, ${value.size} bytes)`];
-        }
-        return [key, value];
-      }));
+      console.log('Submitting listing with data:', {
+        amenities: formData.amenities,
+        otherAmenities: formData.otherAmenities,
+        genderPreference: formData.genderPreference
+      });
 
       const response = await listings.createListing(data);
-      console.log('Listing created successfully:', response);
-      
-      // Show success message
+      setShowSuccess(true);
       setSnackbarMessage('Listing created successfully!');
       setSnackbarOpen(true);
-      
-      // Navigate to the listings page after a short delay
+
+      // Reset form after successful submission
       setTimeout(() => {
         navigate('/my-properties');
-      }, 1500);
+      }, 2000);
     } catch (error) {
       console.error('Error creating listing:', error);
       setSubmitError(error.message || 'Failed to create listing. Please try again.');
-      setSnackbarMessage(error.message || 'Failed to create listing');
+      setSnackbarMessage('Error creating listing');
       setSnackbarOpen(true);
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -781,21 +716,21 @@ function CreateListing() {
               <Typography variant="h6" gutterBottom>
                 Preferred Gender
               </Typography>
-              <FormControl fullWidth>
+              <FormControl fullWidth error={!!errors.genderPreference}>
                 <InputLabel>Gender Preference</InputLabel>
                 <Select
+                  name="genderPreference"
                   value={formData.genderPreference}
-                  onChange={(e) => setFormData(prev => ({
-                    ...prev,
-                    genderPreference: e.target.value
-                  }))}
+                  onChange={handleChange}
                   label="Gender Preference"
                 >
                   <MenuItem value="any">Any Gender</MenuItem>
                   <MenuItem value="male">Male Only</MenuItem>
                   <MenuItem value="female">Female Only</MenuItem>
                 </Select>
-                <FormHelperText>Select the preferred gender for your property</FormHelperText>
+                {errors.genderPreference && (
+                  <FormHelperText>{errors.genderPreference}</FormHelperText>
+                )}
               </FormControl>
             </Grid>
 

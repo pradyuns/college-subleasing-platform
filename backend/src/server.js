@@ -220,70 +220,9 @@ app.use((err, req, res, next) => {
   next(err);
 });
 
-// Initialize OpenAI with configuration
-const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY,
-  timeout: 30000, // 30 second timeout
-  maxRetries: 3
-});
-
 // Routes
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/listings', require('./routes/listings'));
-
-// Chat endpoint
-app.post('/api/chat', async (req, res) => {
-  try {
-    const { messages } = req.body;
-    
-    if (!messages || !Array.isArray(messages)) {
-      console.error('Invalid messages format:', messages);
-      return res.status(400).json({ error: 'Invalid messages format' });
-    }
-
-    console.log('Processing chat request:', {
-      messageCount: messages.length,
-      lastMessage: messages[messages.length - 1]
-    });
-
-    // Ensure we have the system message at the start
-    const systemMessage = {
-      role: "system",
-      content: "You are a helpful college town assistant. Only answer questions related to colleges, student housing, campus life, local activities, food spots, and events around colleges. If a question is not related to colleges or student life, politely explain that you can only help with college-related topics."
-    };
-
-    // Combine system message with conversation history
-    const fullMessages = [systemMessage, ...messages];
-
-    const completion = await openai.chat.completions.create({
-      model: "gpt-3.5-turbo",
-      messages: fullMessages,
-      max_tokens: 500,
-      temperature: 0.7,
-    });
-
-    const response = completion.choices[0].message.content;
-    console.log('Chat response generated:', {
-      messageLength: response.length,
-      preview: response.substring(0, 100)
-    });
-
-    res.json({ response });
-  } catch (error) {
-    console.error('OpenAI API error:', {
-      name: error.name,
-      message: error.message,
-      status: error.status,
-      stack: error.stack
-    });
-    
-    if (error.response?.status === 401) {
-      return res.status(500).json({ error: 'OpenAI API key is invalid or missing' });
-    }
-    
-    res.status(500).json({ error: 'Failed to get response from AI' });
-  }
-});
 
 // Error handling middleware
 app.use((err, req, res, next) => {

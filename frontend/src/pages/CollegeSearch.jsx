@@ -153,8 +153,8 @@ const CollegeSearch = () => {
               description: "Filter by dates and duration - perfect for both long-term students and event visitors"
             },
             {
-              step: "3. Connect & Verify",
-              description: "Chat with student hosts and verify all rental details before booking"
+              step: "3. Connect Directly",
+              description: "Message property owners directly to discuss details and arrange your stay"
             },
             {
               step: "4. Book with Confidence",

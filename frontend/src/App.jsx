@@ -22,7 +22,6 @@ import SignUp from './pages/auth/SignUp';
 import CreateListing from './pages/CreateListing';
 import ListingsView from './pages/ListingsView';
 import ListingDetail from './pages/ListingDetail';
-import CollegeTownChatbot from './components/CollegeTownChatbot';
 import MyProperties from './pages/MyProperties';
 import { auth } from './services/api';
 
@@ -226,7 +225,6 @@ const AppContent = () => {
           <Route path="/my-properties" element={<MyProperties />} />
         </Routes>
       </Box>
-      <CollegeTownChatbot />
     </Box>
   );
 };

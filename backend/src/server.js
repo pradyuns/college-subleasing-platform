@@ -14,8 +14,6 @@ console.log('Environment Variables:', {
   hasAwsSecret: !!process.env.AWS_SECRET_ACCESS_KEY,
 });
 
-const OpenAI = require('openai');
-
 const app = express();
 
 // Connect to MongoDB

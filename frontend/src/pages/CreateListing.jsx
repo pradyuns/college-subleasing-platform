@@ -26,6 +26,7 @@ import {
   InputLabel,
   Select,
   MenuItem,
+  CircularProgress,
 } from '@mui/material';
 import DeleteIcon from '@mui/icons-material/Delete';
 import { AdapterDayjs } from '@mui/x-date-pickers/AdapterDayjs';
@@ -519,6 +520,7 @@ function CreateListing() {
                 InputProps={{
                   endAdornment: <InputAdornment position="end">miles</InputAdornment>,
                 }}
+                inputProps={{ min: 0 }}
               />
             </Grid>
 
@@ -917,8 +919,9 @@ function CreateListing() {
                 size="large"
                 fullWidth
                 sx={{ mt: 2 }}
+                disabled={isLoading}
               >
-                Create Listing
+                {isLoading ? <CircularProgress size={24} color="inherit" /> : 'Create Listing'}
               </Button>
             </Grid>
           </Grid>

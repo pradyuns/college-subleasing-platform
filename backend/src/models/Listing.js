@@ -35,7 +35,8 @@ const listingSchema = new mongoose.Schema({
   },
   distanceFromCampus: {
     type: Number,
-    required: true
+    required: true,
+    min: [0, 'Distance cannot be negative']
   },
   images: {
     type: [String],

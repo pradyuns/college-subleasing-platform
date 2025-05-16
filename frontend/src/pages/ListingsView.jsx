@@ -72,6 +72,7 @@ const initialFiltersState = {
   furnished: 'all',
   petsAllowed: 'all',
   genderPreference: 'all',
+  leaseTermType: 'all',
   distance: 15,
   dateRange: {
     start: null,
@@ -221,6 +222,19 @@ const ListingsView = () => {
         if (activeFilters.genderPreference !== 'all') {
           if (listing.genderPreference !== activeFilters.genderPreference) {
             return false;
+          }
+        }
+
+        // Lease Term Type filter
+        if (activeFilters.leaseTermType !== 'all') {
+          if (activeFilters.leaseTermType === 'monthly') {
+            if (!listing.monthlyPrice) { // If monthly is selected, listing must have a monthly price
+              return false;
+            }
+          } else if (activeFilters.leaseTermType === 'nightly') {
+            if (!listing.nightlyPrice) { // If nightly is selected, listing must have a nightly price
+              return false;
+            }
           }
         }
 
@@ -575,7 +589,19 @@ const ListingsView = () => {
                   <MenuItem value="all">All Genders</MenuItem>
                   <MenuItem value="male">Male</MenuItem>
                   <MenuItem value="female">Female</MenuItem>
-                  <MenuItem value="any">Any (Mixed/No Preference)</MenuItem>
+                </Select>
+              </FormControl>
+
+              <FormControl fullWidth>
+                <InputLabel>Lease Term Type</InputLabel>
+                <Select
+                  value={activeFilters.leaseTermType}
+                  onChange={(e) => setActiveFilters({ ...activeFilters, leaseTermType: e.target.value })}
+                  label="Lease Term Type"
+                >
+                  <MenuItem value="all">All</MenuItem>
+                  <MenuItem value="monthly">Monthly</MenuItem>
+                  <MenuItem value="nightly">Nightly</MenuItem>
                 </Select>
               </FormControl>
 

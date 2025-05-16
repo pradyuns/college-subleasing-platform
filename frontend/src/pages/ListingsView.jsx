@@ -63,6 +63,22 @@ const ListingCard = styled(Card)({
   },
 });
 
+const initialFiltersState = {
+  priceRange: [0, 10000],
+  minPrice: '0',
+  maxPrice: '10000',
+  bedrooms: 'all',
+  bathrooms: 'all',
+  furnished: 'all',
+  petsAllowed: 'all',
+  distance: 15,
+  dateRange: {
+    start: null,
+    end: null
+  },
+  addressSearch: ''
+};
+
 const ListingsView = () => {
   const { college } = useParams();
   const navigate = useNavigate();
@@ -76,21 +92,7 @@ const ListingsView = () => {
   const [snackbarOpen, setSnackbarOpen] = useState(false);
   const [snackbarMessage, setSnackbarMessage] = useState('');
   const [currentUser, setCurrentUser] = useState(null);
-  const [activeFilters, setActiveFilters] = useState({
-    priceRange: [0, 10000],
-    minPrice: '0',
-    maxPrice: '10000',
-    bedrooms: 'all',
-    bathrooms: 'all',
-    furnished: 'all',
-    petsAllowed: 'all',
-    distance: 15,
-    dateRange: {
-      start: null,
-      end: null
-    },
-    addressSearch: ''
-  });
+  const [activeFilters, setActiveFilters] = useState(initialFiltersState);
 
   // Fetch listings from backend
   useEffect(() => {
@@ -251,6 +253,12 @@ const ListingsView = () => {
   const handleApplyFilters = () => {
     setActiveFilters(activeFilters);
     setIsFiltersOpen(false);
+  };
+
+  const handleResetFilters = () => {
+    setActiveFilters(initialFiltersState);
+    // Optionally, you might want to close the drawer after resetting
+    // setIsFiltersOpen(false); 
   };
 
   return (
@@ -579,6 +587,17 @@ const ListingsView = () => {
                 }}
               >
                 Apply Filters
+              </Button>
+              <Button
+                variant="outlined"
+                fullWidth
+                onClick={handleResetFilters}
+                sx={{
+                  mt: 1,
+                  // Add any specific styling for the reset button if needed
+                }}
+              >
+                Reset Filters
               </Button>
             </Stack>
           </Box>

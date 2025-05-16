@@ -112,25 +112,47 @@ function CreateListing() {
   const handleImageChange = async (e) => {
     const files = Array.from(e.target.files);
     const processedFiles = [];
-    
+    const maxImages = 4; // Define the image limit
+
     // Show loading message
     setSnackbarMessage('Processing images...');
     setSnackbarOpen(true);
+
+    if (formData.images.length >= maxImages) {
+      setSnackbarMessage(`You have already uploaded the maximum of ${maxImages} images.`);
+      setSnackbarOpen(true);
+      return;
+    }
+
+    const filesToAdd = files.slice(0, maxImages - formData.images.length);
+    if (files.length > filesToAdd.length) {
+      setSnackbarMessage(`You can only add ${filesToAdd.length} more image(s). The limit is ${maxImages}.`);
+      setSnackbarOpen(true);
+      // Note: Snackbar might be overwritten by subsequent messages, consider a more robust notification system for multiple messages
+    }
     
     try {
-      // On mobile, just store the files without any processing
+      // On mobile, just store the files without any processing, respecting the limit
       if (isMobile) {
-        setFormData(prev => ({
-          ...prev,
-          images: [...prev.images, ...files]
-        }));
-        setSnackbarMessage(`Added ${files.length} image${files.length === 1 ? '' : 's'}`);
+        const currentImageCount = formData.images.length;
+        const remainingSlots = maxImages - currentImageCount;
+        const imagesToUploadForMobile = files.slice(0, remainingSlots);
+
+        if (imagesToUploadForMobile.length > 0) {
+          setFormData(prev => ({
+            ...prev,
+            images: [...prev.images, ...imagesToUploadForMobile]
+          }));
+          setSnackbarMessage(`Added ${imagesToUploadForMobile.length} image${imagesToUploadForMobile.length === 1 ? '' : 's'}.`);
+        } else if (files.length > 0) {
+          setSnackbarMessage(`Cannot add more images. Limit of ${maxImages} reached.`);
+        }
         setSnackbarOpen(true);
         return;
       }
 
-      // Desktop processing logic
-      for (const file of files) {
+      // Desktop processing logic for filesToAdd
+      for (const file of filesToAdd) {
         console.log('Processing file:', {
           name: file.name,
           type: file.type,
@@ -218,13 +240,13 @@ function CreateListing() {
         }
       }
       
-      if (processedFiles.length === 0) {
+      if (processedFiles.length === 0 && filesToAdd.length > 0) { // Check based on filesToAdd
         setSnackbarMessage('No valid images were processed. Please try again with supported formats.');
         setSnackbarOpen(true);
         return;
       }
       
-      const newImages = [...formData.images, ...processedFiles];
+      const newImages = [...formData.images, ...processedFiles]; // This should be based on processed files from filesToAdd
       console.log('Final processed images:', newImages.map(img => ({
         name: img.name,
         type: img.type,
@@ -776,7 +798,6 @@ function CreateListing() {
                   type="file"
                   multiple
                   onChange={handleImageChange}
-                  required
                   style={{ display: 'none' }}
                 />
                 <label htmlFor="image-upload-input">

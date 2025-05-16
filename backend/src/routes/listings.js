@@ -46,7 +46,7 @@ const authenticate = async (req, res, next) => {
 };
 
 // Create a new listing with direct S3 upload
-router.post('/', authenticate, upload.array('images', 8), async (req, res) => {
+router.post('/', authenticate, upload.array('images', 4), async (req, res) => {
   try {
     // Log authentication info
     console.log('Authentication info:', {

@@ -62,7 +62,7 @@ const uploadMiddleware = multer({
   storage: memoryStorage,
   limits: {
     fileSize: 25 * 1024 * 1024, // 25MB limit
-    files: 8
+    files: 4
   },
   fileFilter: (req, file, cb) => {
     const allowedMimeTypes = [

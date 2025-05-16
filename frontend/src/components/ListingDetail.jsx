@@ -170,7 +170,7 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
                       Furnished
                     </Typography>
                     <Typography>
-                      {listing.furnished ? 'Yes' : 'No'}
+                      {listing.amenities?.furnished ? 'Yes' : 'No'}
                     </Typography>
                   </Grid>
                   <Grid item xs={6}>
@@ -178,7 +178,7 @@ const ListingDetail = ({ open, onClose, listing, onDelete }) => {
                       Pets Allowed
                     </Typography>
                     <Typography>
-                      {listing.petsAllowed ? 'Yes' : 'No'}
+                      {listing.amenities?.petsAllowed ? 'Yes' : 'No'}
                     </Typography>
                   </Grid>
                 </Grid>

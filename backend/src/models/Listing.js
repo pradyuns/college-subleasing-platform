@@ -36,7 +36,15 @@ const listingSchema = new mongoose.Schema({
   distanceFromCampus: {
     type: Number,
     required: true,
-    min: [0, 'Distance cannot be negative']
+    min: [0, 'Distance cannot be negative'],
+    validate: {
+      validator: function(v) {
+        // Check if the number has at most one decimal place
+        // Allows integers and numbers like 1.5, 2.0, but not 1.55
+        return /^-?\d+(\.\d{0,1})?$/.test(String(v));
+      },
+      message: props => `${props.value} is not a valid distance. Distance can have at most one decimal place.`
+    }
   },
   images: {
     type: [String],

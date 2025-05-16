@@ -71,6 +71,7 @@ const initialFiltersState = {
   bathrooms: 'all',
   furnished: 'all',
   petsAllowed: 'all',
+  genderPreference: 'all',
   distance: 15,
   dateRange: {
     start: null,
@@ -148,18 +149,32 @@ const ListingsView = () => {
 
         // Bedrooms filter
         if (activeFilters.bedrooms !== 'all') {
-          const bedroomCount = parseInt(listing.bedrooms);
-          if (activeFilters.bedrooms === 'studio' && bedroomCount !== 0) return false;
-          if (activeFilters.bedrooms === '4' && bedroomCount < 4) return false;
-          if (activeFilters.bedrooms !== 'studio' && activeFilters.bedrooms !== '4' && 
-              bedroomCount !== parseInt(activeFilters.bedrooms)) return false;
+          const bedroomCount = listing.bedrooms; // Assuming listing.bedrooms is already a number
+          const filterSelection = activeFilters.bedrooms;
+
+          if (filterSelection === 'studio') {
+            if (bedroomCount !== 0) { return false; }
+          } else {
+            const minBedrooms = parseInt(filterSelection); // Converts "1", "2", "3", "4" to numbers
+            // If filterSelection was something else that parseInts to NaN, 
+            // or if bedroomCount is less than the minimum required.
+            if (isNaN(minBedrooms) || bedroomCount < minBedrooms) {
+              return false;
+            }
+          }
         }
 
         // Bathrooms filter
         if (activeFilters.bathrooms !== 'all') {
-          const bathroomCount = parseFloat(listing.bathrooms);
-          if (activeFilters.bathrooms === '3' && bathroomCount < 3) return false;
-          if (activeFilters.bathrooms !== '3' && bathroomCount !== parseFloat(activeFilters.bathrooms)) return false;
+          const bathroomCount = listing.bathrooms; // Assuming listing.bathrooms is already a number
+          const filterSelection = activeFilters.bathrooms;
+          const minBathrooms = parseFloat(filterSelection); // Converts "1", "1.5", etc. to numbers
+
+          // If filterSelection was something that parseFloat to NaN (e.g. an unexpected string)
+          // or if bathroomCount is less than the minimum required.
+          if (isNaN(minBathrooms) || bathroomCount < minBathrooms) {
+            return false;
+          }
         }
 
         // Distance filter
@@ -176,6 +191,35 @@ const ListingsView = () => {
           const filterEnd = new Date(activeFilters.dateRange.end);
           
           if (availableFrom > filterEnd || availableTo < filterStart) {
+            return false;
+          }
+        }
+
+        // Furnished filter
+        if (activeFilters.furnished !== 'all') {
+          const isFurnished = listing.amenities && listing.amenities.furnished;
+          if (activeFilters.furnished === 'yes' && !isFurnished) {
+            return false;
+          }
+          if (activeFilters.furnished === 'no' && isFurnished) {
+            return false;
+          }
+        }
+
+        // Pets Allowed filter
+        if (activeFilters.petsAllowed !== 'all') {
+          const arePetsAllowed = listing.amenities && listing.amenities.petsAllowed;
+          if (activeFilters.petsAllowed === 'yes' && !arePetsAllowed) {
+            return false;
+          }
+          if (activeFilters.petsAllowed === 'no' && arePetsAllowed) {
+            return false;
+          }
+        }
+
+        // Gender Preference filter
+        if (activeFilters.genderPreference !== 'all') {
+          if (listing.genderPreference !== activeFilters.genderPreference) {
             return false;
           }
         }
@@ -472,9 +516,9 @@ const ListingsView = () => {
                 >
                   <MenuItem value="all">All</MenuItem>
                   <MenuItem value="studio">Studio</MenuItem>
-                  <MenuItem value="1">1 Bedroom</MenuItem>
-                  <MenuItem value="2">2 Bedrooms</MenuItem>
-                  <MenuItem value="3">3 Bedrooms</MenuItem>
+                  <MenuItem value="1">1+ Bedroom</MenuItem>
+                  <MenuItem value="2">2+ Bedrooms</MenuItem>
+                  <MenuItem value="3">3+ Bedrooms</MenuItem>
                   <MenuItem value="4">4+ Bedrooms</MenuItem>
                 </Select>
               </FormControl>
@@ -487,10 +531,10 @@ const ListingsView = () => {
                   label="Bathrooms"
                 >
                   <MenuItem value="all">All</MenuItem>
-                  <MenuItem value="1">1 Bathroom</MenuItem>
-                  <MenuItem value="1.5">1.5 Bathrooms</MenuItem>
-                  <MenuItem value="2">2 Bathrooms</MenuItem>
-                  <MenuItem value="2.5">2.5 Bathrooms</MenuItem>
+                  <MenuItem value="1">1+ Bathroom</MenuItem>
+                  <MenuItem value="1.5">1.5+ Bathrooms</MenuItem>
+                  <MenuItem value="2">2+ Bathrooms</MenuItem>
+                  <MenuItem value="2.5">2.5+ Bathrooms</MenuItem>
                   <MenuItem value="3">3+ Bathrooms</MenuItem>
                 </Select>
               </FormControl>
@@ -518,6 +562,20 @@ const ListingsView = () => {
                   <MenuItem value="all">All</MenuItem>
                   <MenuItem value="yes">Yes</MenuItem>
                   <MenuItem value="no">No</MenuItem>
+                </Select>
+              </FormControl>
+
+              <FormControl fullWidth>
+                <InputLabel>Gender Preference</InputLabel>
+                <Select
+                  value={activeFilters.genderPreference}
+                  onChange={(e) => setActiveFilters({ ...activeFilters, genderPreference: e.target.value })}
+                  label="Gender Preference"
+                >
+                  <MenuItem value="all">All Genders</MenuItem>
+                  <MenuItem value="male">Male</MenuItem>
+                  <MenuItem value="female">Female</MenuItem>
+                  <MenuItem value="any">Any (Mixed/No Preference)</MenuItem>
                 </Select>
               </FormControl>
 

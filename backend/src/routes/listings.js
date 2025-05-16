@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { upload } = require('../config/s3');
+const { upload, deleteFromS3 } = require('../config/s3');
 const Listing = require('../models/Listing');
 const jwt = require('jsonwebtoken');
 
@@ -239,6 +239,26 @@ router.delete('/:id', authenticate, async (req, res) => {
     // Check if the authenticated user is the owner of the listing
     if (listing.owner.toString() !== req.user._id.toString()) {
       return res.status(403).json({ message: 'Not authorized to delete this listing' });
+    }
+
+    // Delete images from S3
+    if (listing.images && listing.images.length > 0) {
+      const imageKeys = listing.images.map(imageUrl => {
+        // Extract key from URL (e.g., https://bucket.s3.region.amazonaws.com/key)
+        try {
+          const url = new URL(imageUrl);
+          return url.pathname.substring(1); // Remove leading '/'
+        } catch (e) {
+          console.error('Invalid image URL:', imageUrl, e);
+          return null; // Or handle error appropriately
+        }
+      }).filter(key => key); // Filter out any nulls from parsing errors
+
+      if (imageKeys.length > 0) {
+        console.log('Deleting images from S3:', imageKeys);
+        await Promise.all(imageKeys.map(key => deleteFromS3(key)));
+        console.log('Successfully deleted images from S3.');
+      }
     }
 
     await listing.deleteOne();

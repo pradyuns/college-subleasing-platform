@@ -18,6 +18,7 @@ import SchoolIcon from '@mui/icons-material/School';
 import SearchIcon from '@mui/icons-material/Search';
 import { colleges } from '../data/colleges';
 import { Link } from 'react-router-dom';
+import ucDavisImage from '../assets/images/uc-davis-campus.jpg'; // Import the local image
 
 // Styled components
 const SearchTextField = styled(TextField)({
@@ -35,7 +36,7 @@ const popularTowns = [
   {
     name: 'Davis, CA',
     college: 'University of California, Davis',
-    image: 'https://www.ucdavis.edu/sites/default/files/styles/sf_landscape_16x9/public/media/images/GettyImages-1270278196.jpg?h=c49e2937&itok=H-c7P5SL',
+    image: ucDavisImage, // Use the imported image
     description: 'The ultimate college town: green, laid back, and friendly.'
   },
   {

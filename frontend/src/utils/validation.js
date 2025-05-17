@@ -100,4 +100,40 @@ export const formatPhoneNumber = (phoneNumber) => {
     return '(' + match[1] + ') ' + match[2] + '-' + match[3];
   }
   return phoneNumber;
+};
+
+// Title validation
+export const validateTitle = (title) => {
+  if (!title.trim()) {
+    return 'Title is required';
+  }
+  
+  const wordCount = title.trim().split(/\s+/).length;
+  if (wordCount > 15) {
+    return 'Title cannot exceed 15 words';
+  }
+  
+  if (title.length > 100) {
+    return 'Title cannot exceed 100 characters';
+  }
+  
+  return '';
+};
+
+// Description validation
+export const validateDescription = (description) => {
+  if (!description.trim()) {
+    return 'Description is required';
+  }
+  
+  const wordCount = description.trim().split(/\s+/).length;
+  if (wordCount > 100) {
+    return 'Description cannot exceed 100 words';
+  }
+  
+  if (description.length > 600) {
+    return 'Description cannot exceed 600 characters';
+  }
+  
+  return '';
 }; 

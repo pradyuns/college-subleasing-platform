@@ -35,6 +35,7 @@ import { listings } from '../services/api';
 import { colleges } from '../data/colleges';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import heic2any from 'heic2any';
+import { validateEmail, validatePassword, validateName, validatePhoneNumber, validatePrice, validateTitle, validateDescription } from '../utils/validation';
 
 const amenitiesList = {
   wifi: 'WiFi',
@@ -299,8 +300,12 @@ function CreateListing() {
   const validateForm = () => {
     const newErrors = {};
     
-    if (!formData.title.trim()) newErrors.title = 'Title is required';
-    if (!formData.description.trim()) newErrors.description = 'Description is required';
+    const titleError = validateTitle(formData.title);
+    if (titleError) newErrors.title = titleError;
+    
+    const descriptionError = validateDescription(formData.description);
+    if (descriptionError) newErrors.description = descriptionError;
+    
     if (!formData.monthlyPrice) newErrors.monthlyPrice = 'Monthly price is required';
     if (formData.allowShortTerm && !formData.nightlyPrice) {
       newErrors.nightlyPrice = 'Nightly price is required for short-term rentals';
@@ -440,7 +445,7 @@ function CreateListing() {
                 value={formData.title}
                 onChange={handleChange}
                 error={!!errors.title}
-                helperText={errors.title}
+                helperText={errors.title || "Enter a descriptive title (max 15 words, 100 characters)"}
                 required
               />
             </Grid>
@@ -455,7 +460,7 @@ function CreateListing() {
                 multiline
                 rows={4}
                 error={!!errors.description}
-                helperText={errors.description || "Include all details about the property, including bedrooms, bathrooms, and special features"}
+                helperText={errors.description || "Include all details about the property (max 100 words, 600 characters)"}
                 required
               />
             </Grid>

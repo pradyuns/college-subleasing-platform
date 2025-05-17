@@ -3,11 +3,25 @@ const mongoose = require('mongoose');
 const listingSchema = new mongoose.Schema({
   title: {
     type: String,
-    required: true
+    required: true,
+    validate: {
+      validator: function(v) {
+        const wordCount = v.trim().split(/\s+/).length;
+        return wordCount <= 15 && v.length <= 100;
+      },
+      message: 'Title must not exceed 15 words or 100 characters'
+    }
   },
   description: {
     type: String,
-    required: true
+    required: true,
+    validate: {
+      validator: function(v) {
+        const wordCount = v.trim().split(/\s+/).length;
+        return wordCount <= 100 && v.length <= 600;
+      },
+      message: 'Description must not exceed 100 words or 600 characters'
+    }
   },
   monthlyPrice: {
     type: Number,

@@ -209,7 +209,7 @@ const ListingsView = () => {
 
         // Pets Allowed filter
         if (activeFilters.petsAllowed !== 'all') {
-          const arePetsAllowed = listing.amenities && listing.amenities.petsAllowed;
+          const arePetsAllowed = listing.amenities && listing.amenities.pets_allowed;
           if (activeFilters.petsAllowed === 'yes' && !arePetsAllowed) {
             return false;
           }

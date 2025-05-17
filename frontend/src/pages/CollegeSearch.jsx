@@ -33,10 +33,10 @@ const SearchTextField = styled(TextField)({
 
 const popularTowns = [
   {
-    name: 'Santa Barbara, CA',
-    college: 'University of California, Santa Barbara',
-    image: 'https://images.unsplash.com/photo-1597116615225-b8ff9c6e93ed?q=80&w=2970&auto=format&fit=crop&ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D',
-    description: 'Perfect for beach lovers and summer sessions at UCSB'
+    name: 'Davis, CA',
+    college: 'University of California, Davis',
+    image: 'https://www.ucdavis.edu/sites/default/files/styles/sf_landscape_16x9/public/media/images/GettyImages-1270278196.jpg?h=c49e2937&itok=H-c7P5SL',
+    description: 'The ultimate college town: green, laid back, and friendly.'
   },
   {
     name: 'Berkeley, CA',
@@ -85,7 +85,7 @@ const CollegeSearch = () => {
               mb: 3
             }}
           >
-            College Subleases 
+            College Sublease 
           </Typography>
           <Typography 
             variant="h5" 
@@ -93,7 +93,7 @@ const CollegeSearch = () => {
             color="text.secondary"
             sx={{ mb: 6 }}
           >
-            Find student subleases for summer stays, semester stays, or short-term stays for campus events, game days, and graduation weekends.
+            Discover student sublets for any need: summer, semester, or short stays for campus events.
           </Typography>
 
           <Paper 
@@ -126,6 +126,19 @@ const CollegeSearch = () => {
               )}
             />
           </Paper>
+
+          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+            <Button 
+              variant="contained" 
+              color="primary" 
+              component={Link} 
+              to="/create-listing"
+              size="large"
+            >
+              List Your Property
+            </Button>
+          </Box>
+
         </Container>
       </Box>
 
@@ -155,13 +168,9 @@ const CollegeSearch = () => {
             {
               step: "3. Connect Directly",
               description: "Message property owners directly to discuss details and arrange your stay"
-            },
-            {
-              step: "4. Book with Confidence",
-              description: "Secure your stay with our verified student-to-student rental platform"
             }
           ].map((step, index) => (
-            <Grid item xs={12} sm={6} md={3} key={index}>
+            <Grid item xs={12} sm={6} md={4} key={index}>
               <Box sx={{ textAlign: 'center' }}>
                 <Typography 
                   variant="h6" 
@@ -345,26 +354,26 @@ const CollegeSearch = () => {
               color="text.secondary"
               sx={{ mb: 4 }}
             >
-              Get answers about student subleases and event stays
+              Quick answers to your top questions about finding and booking student stays.
             </Typography>
           </Box>
           <Grid container spacing={3}>
             {[
               {
-                question: "What types of stays are available?",
-                answer: "We offer both long-term subleases for students and short-term rentals for campus events, game days, graduation weekends, and more."
+                question: "What kind of stays can I find?",
+                answer: "Find everything from semester-long student subleases to short-term rentals for game days, graduation, or any campus event."
               },
               {
-                question: "How do short-term stays work?",
-                answer: "Browse available rentals during your event dates, connect with student hosts, and book your stay. Perfect for parents visiting, game days, or campus events."
+                question: "How do I book a short-term stay?",
+                answer: "Easily browse rentals for your event dates, connect directly with student hosts, and arrange your stay. Ideal for visiting family, attending games, or campus happenings."
               },
               {
-                question: "Are the listings verified?",
-                answer: "Yes, all listings are posted by verified students and undergo our safety checks. We ensure transparent communication between hosts and guests."
+                question: "What details are in a listing?",
+                answer: "Each listing provides key details: stay duration options, daily/monthly pricing, amenities, campus proximity, event access info, and plenty of photos."
               },
               {
-                question: "What's included in a listing?",
-                answer: "Listings include rental duration options, pricing (daily/monthly), amenities, distance to campus/stadium, event accessibility, and detailed photos."
+                question: "How do I contact a student host?",
+                answer: "Once you find a listing you\'re interested in, the host\'s contact details (usually email or phone number) will be available for you to reach out, ask questions, and coordinate your stay directly."
               }
             ].map((faq, index) => (
               <Grid item xs={12} md={6} key={index}>

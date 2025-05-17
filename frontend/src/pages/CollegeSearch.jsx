@@ -19,6 +19,7 @@ import SearchIcon from '@mui/icons-material/Search';
 import { colleges } from '../data/colleges';
 import { Link } from 'react-router-dom';
 import ucDavisImage from '../assets/images/uc-davis-campus.jpg'; // Import the local image
+import heroBackgroundImage from '../assets/images/background-sublease.jpg'; // Import hero background
 
 // Styled components
 const SearchTextField = styled(TextField)({
@@ -68,21 +69,37 @@ const CollegeSearch = () => {
       {/* Hero Section */}
       <Box 
         sx={{ 
-          bgcolor: '#EDE7F6',
+          position: 'relative', // For overlay positioning
+          backgroundImage: `url(${heroBackgroundImage})`,
+          backgroundSize: 'cover',
+          backgroundPosition: 'center',
           minHeight: '500px',
           display: 'flex',
           alignItems: 'center',
-          py: 8
+          py: 8,
+          color: 'white' // Change default text color to white for better contrast on dark overlay
         }}
       >
-        <Container maxWidth="md">
+        {/* Overlay */}
+        <Box 
+          sx={{ 
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)', // Semi-transparent dark overlay
+            zIndex: 1 // Ensure overlay is above background but below content
+          }}
+        />
+        <Container maxWidth="md" sx={{ position: 'relative', zIndex: 2 }}> {/* Ensure content is above overlay */}
           <Typography 
             variant="h1" 
             align="center"
             sx={{ 
               fontSize: { xs: '2.5rem', md: '4rem' },
               fontWeight: 700,
-              color: '#7C3AED',
+              color: '#D1C4E9', // Lighter purple for better contrast on dark overlay
               mb: 3
             }}
           >
@@ -92,7 +109,7 @@ const CollegeSearch = () => {
             variant="h5" 
             align="center"
             color="text.secondary"
-            sx={{ mb: 6 }}
+            sx={{ mb: 6, color: 'grey.200' }} // Lighter grey for tagline
           >
             Discover student sublets for any need: summer, semester, or short stays for campus events.
           </Typography>
